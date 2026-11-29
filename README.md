@@ -99,11 +99,11 @@ Conteos al 23-Nov-2026, todos en verde en el CI:
 
 | Suite | Pruebas | Qué cubre |
 |---|---|---|
-| `UnitTest` | 995 | Reglas de los servicios, validadores, configuración |
-| `IntegrationTest` | 217 | Flujos HTTP completos (WebApplicationFactory) |
-| `SecurityTest` | 340 | 401/403, BOLA, JWT, rate limit, CORS, HSTS, encabezados de seguridad, errores, compresión |
-| `ContractTest` | 31 | La forma JSON que consume la app |
-| `DatabaseTest` | 195 | Índices, esquema y repositorios contra MongoDB real (Testcontainers) |
+| `UnitTest` | 1117 | Reglas de los servicios, validadores, configuración |
+| `IntegrationTest` | 226 | Flujos HTTP completos (WebApplicationFactory) |
+| `SecurityTest` | 370 | 401/403, BOLA, JWT, rate limit, CORS, HSTS, encabezados de seguridad, errores, compresión |
+| `ContractTest` | 33 | La forma JSON que consume la app |
+| `DatabaseTest` | 212 | Índices, esquema y repositorios contra MongoDB real (Testcontainers) |
 | `PerformanceTest` | 4 | p95 bajo carga concurrente |
 | `MutationTest` | semanal | Stryker.NET (workflow `mutation.yml`) |
 
