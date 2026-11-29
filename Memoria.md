@@ -1,5 +1,11 @@
 # Memoria del proyecto — musubi-api
 
+## SCRUM-128 (29-Nov-2026): detalles de la auditoría final
+
+- La API `0.5.0-alpha.51` ya no manda `Server: Kestrel` (`PostConfigure<KestrelServerOptions>`, después de la sección `Kestrel`: ni la configuración lo vuelve a encender). Lo cuida `ServiceRegistrationTests.Kestrel_NeverAdvertisesTheServer`; TestServer no usa Kestrel, así que una prueba HTTP no lo vería.
+- README con los conteos reales del CI: Unit 1117, Integration 226, Security 370, Contract 33 y Database 212.
+- El `release-play` de la app `1.0.0+15` falló porque Gradle no pudo descargar el plugin de Kotlin (error de red de Maven). Se relanzó; una edición fallida no gasta el versionCode.
+
 ## Lote 1.0.0+15 y entrega (27-Nov-2026)
 
 - Fila de la matriz (sección compartida) para la app `1.0.0+15` en la prueba cerrada, con la API `0.5.0-alpha.50` e infra `0.3.6` ya desplegadas.

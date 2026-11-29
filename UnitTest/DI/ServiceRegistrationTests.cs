@@ -127,4 +127,15 @@ public sealed class ServiceRegistrationTests
         Assert.Equal(10_485_760, limits.MaxRequestBodySize);
         Assert.Equal(TimeSpan.FromMinutes(2), limits.KeepAliveTimeout);
     }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("true")]
+    public void Kestrel_NeverAdvertisesTheServer(string? configured)
+    {
+        // SCRUM-128: ni con Kestrel:AddServerHeader=true en la configuracion sale "Server: Kestrel".
+        using var provider = BuildProvider(new() { ["Kestrel:AddServerHeader"] = configured });
+
+        Assert.False(provider.GetRequiredService<IOptions<KestrelServerOptions>>().Value.AddServerHeader);
+    }
 }

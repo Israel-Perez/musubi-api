@@ -48,6 +48,8 @@ internal static class PlatformServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.Configure<KestrelServerOptions>(configuration.GetSection("Kestrel"));
+        // SCRUM-128: sin el encabezado "Server: Kestrel" (no anunciar el servidor; lo marco la auditoria).
+        services.PostConfigure<KestrelServerOptions>(options => options.AddServerHeader = false);
         services.Configure<ForwardedHeadersOptions>(options =>
         {
             // Solo proxies locales. En AWS la IP del cliente y el esquema vienen de las cabeceras de CloudFront

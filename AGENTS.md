@@ -105,7 +105,7 @@ La tabla canónica de claves y su estado por fase vive en `specs/phase-01-founda
 
 ## 6. Seguridad y DevSecOps
 
-- HSTS de 365 días solo fuera de Dev; HTTPS obligatorio; CORS restringido por configuración (S5122 lo impone en el build).
+- Sin el encabezado `Server` (SCRUM-128: `AddServerHeader = false`). HSTS de 365 días solo fuera de Dev; HTTPS obligatorio; CORS restringido por configuración (S5122 lo impone en el build).
 - Errores: `problem+json` con `code`, título en español y `traceId`, sin detalle interno (`docs/errores.md`).
 - Sesión obligatoria por defecto (FallbackPolicy), JWT solo HS256, llave fuera del repo (fail-fast sin `Jwt:SigningKey` fuera de Development); contraseñas PBKDF2-SHA512 de 210 000 iteraciones.
 - Auth explícita por controller (critic B3 + `SecurityTest/Auth/ExplicitAuthTests.cs`). Referencia: OWASP API Security Top 10 – 2023 (checks del agente `security-reviewer`).
