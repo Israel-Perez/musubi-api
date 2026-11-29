@@ -1,5 +1,12 @@
 # Memoria del proyecto — musubi-api
 
+## SCRUM-130 (30-Nov-2026): compra y venta en tiempo real, avisos con contexto y eliminar cuenta
+
+- **Tiempo real (API `0.5.0-alpha.52`):** antes, el hub solo mandaba mensajes, acuerdos, "escribiendo…" y "leído"; ningún cambio de pedido o apartado. Por eso la otra persona tenía que salir y volver a entrar. Ahora `LiveOrderRepository` y `LiveReservationRepository` decoran los repositorios y, después de cada escritura que deja el registro, mandan `changed` `{ type, id, conversationId }` a las dos partes (`ILiveUpdates`, lo implementa `ChatNotifier`). Un solo lugar: ningún servicio se puede olvidar. La prueba es `OrderLifecycleFlowTests.EachOrderChange_ArrivesInRealTime_ToBothParties_AndNotToOthers`.
+- **Avisos con contexto:** `NoticeTitles.WithContext` agrega el producto o la solicitud al título ("Ana · Calculadora Casio", "Pedido cancelado · Bata talla M"), recortado a 40 y sin repetirlo si ya venía.
+- **Eliminar la cuenta:** con compras, ventas o apartados en curso responde 409 `account.pending_processes` con el motivo ("1 venta en curso y 2 apartados activos") y no borra nada. Antes los pedidos se cancelaban solos. `IOrderRepository.CountOpenByUserAsync` cuenta los abiertos por rol (contrato compartido en `TestShared`).
+- **Errores a evitar:** `FindSalesAsync` solo trae lo completado (la pestaña "Vendidos"): para lo abierto usa `CountOpenByUserAsync`.
+
 ## SCRUM-128 (29-Nov-2026): detalles de la auditoría final
 
 - La API `0.5.0-alpha.51` ya no manda `Server: Kestrel` (`PostConfigure<KestrelServerOptions>`, después de la sección `Kestrel`: ni la configuración lo vuelve a encender). Lo cuida `ServiceRegistrationTests.Kestrel_NeverAdvertisesTheServer`; TestServer no usa Kestrel, así que una prueba HTTP no lo vería.

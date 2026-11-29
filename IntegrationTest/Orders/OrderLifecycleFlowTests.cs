@@ -3,6 +3,8 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using IntegrationTest.Auth;
+using Microsoft.AspNetCore.Http.Connections;
+using Microsoft.AspNetCore.SignalR.Client;
 using SkiaSharp;
 
 namespace IntegrationTest.Orders;
@@ -315,5 +317,51 @@ public sealed class OrderLifecycleFlowTests(AuthApiFactory factory) : IClassFixt
         Assert.Equal(HttpStatusCode.OK, rejected.StatusCode);
         Assert.Equal("seller", (await AuthFlow.JsonAsync(rejected)).GetProperty("cancellation").GetProperty("by").GetString());
         Assert.Equal(1, (await ProductAsync(diego, product)).GetProperty("stock").GetInt32());
+    }
+
+    /// <summary>Conexion al hub como la app: solo WebSockets, sin negociar y con el token en la query.</summary>
+    private HubConnection Hub(Member member) => new HubConnectionBuilder()
+        .WithUrl(
+            new Uri(factory.Server.BaseAddress, $"/hubs/chat?access_token={Uri.EscapeDataString(member.Client.DefaultRequestHeaders.Authorization!.Parameter!)}"),
+            options =>
+            {
+                options.SkipNegotiation = true;
+                options.Transports = HttpTransportType.WebSockets;
+                options.WebSocketFactory = async (context, ct) =>
+                    await factory.Server.CreateWebSocketClient().ConnectAsync(context.Uri, ct).ConfigureAwait(false);
+            })
+        .Build();
+
+    [Fact]
+    public async Task EachOrderChange_ArrivesInRealTime_ToBothParties_AndNotToOthers()
+    {
+        // SCRUM-130: aceptar, entregar y recibir llegan por el hub (evento "changed") sin que nadie recargue. El
+        // aviso solo trae el tipo y los ids; la app vuelve a pedir el pedido con su sesion.
+        var diego = await MemberAsync();
+        var ana = await MemberAsync();
+        var outsider = await MemberAsync();
+        var product = await PublishAsync(diego, stock: 1);
+        var order = await PaidOrderAsync(ana, product, quantity: 1);
+        var toAna = new TaskCompletionSource<JsonElement>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var toDiego = new TaskCompletionSource<JsonElement>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var toOutsider = new TaskCompletionSource<JsonElement>(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var anaHub = Hub(ana);
+        await using var diegoHub = Hub(diego);
+        await using var outsiderHub = Hub(outsider);
+        anaHub.On<JsonElement>("changed", e => toAna.TrySetResult(e));
+        diegoHub.On<JsonElement>("changed", e => toDiego.TrySetResult(e));
+        outsiderHub.On<JsonElement>("changed", e => toOutsider.TrySetResult(e));
+        await anaHub.StartAsync(Ct);
+        await diegoHub.StartAsync(Ct);
+        await outsiderHub.StartAsync(Ct);
+
+        Assert.True((await PostAsync(diego, $"/api/v1/orders/{order}/accept")).IsSuccessStatusCode);
+
+        var change = await toAna.Task.WaitAsync(TimeSpan.FromSeconds(10), Ct);
+        await toDiego.Task.WaitAsync(TimeSpan.FromSeconds(10), Ct);
+        Assert.Equal(("order", order), (change.GetProperty("type").GetString(), change.GetProperty("id").GetString()));
+        Assert.False(string.IsNullOrEmpty(change.GetProperty("conversationId").GetString()));
+        Assert.False(change.TryGetProperty("status", out _));
+        Assert.False(toOutsider.Task.IsCompleted);
     }
 }

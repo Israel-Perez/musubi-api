@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using Microsoft.AspNetCore.Http;
 using Musubi.Api.Platform.Errors;
 
@@ -53,7 +55,26 @@ internal static class AuthErrors
     public static readonly ApiError WrongPassword = new(
         "auth.wrong_password", StatusCodes.Status400BadRequest, "La contraseña no es correcta.");
 
+    /// <summary>
+    /// SCRUM-130 (HU-46): la cuenta tiene compras, ventas o apartados en curso. El mensaje dice cuales, para que la
+    /// persona los termine o los cancele antes de eliminarla; la otra parte no se queda con un pedido sin dueno.
+    /// </summary>
+    /// <param name="pending">Lo que esta en curso ("1 venta en curso", "2 apartados activos").</param>
+    /// <returns>El error.</returns>
+    public static ApiError PendingProcesses(IReadOnlyList<string> pending) => new(
+        "account.pending_processes",
+        StatusCodes.Status409Conflict,
+        $"Todavía no puedes eliminar tu cuenta: tienes {Join(pending)}. Primero termina o cancela lo que está en curso y vuelve a intentarlo.");
+
     /// <summary>Reenvio antes del tiempo de espera (HU-03).</summary>
     public static readonly ApiError ResendTooSoon = new(
         "auth.resend_too_soon", StatusCodes.Status429TooManyRequests, "Espera un momento antes de pedir otro código.");
+
+    // "a", "a y b", "a, b y c".
+    private static string Join(IReadOnlyList<string> items) => items.Count switch
+    {
+        0 => "procesos en curso",
+        1 => items[0],
+        _ => string.Join(", ", items.Take(items.Count - 1)) + " y " + items[^1],
+    };
 }

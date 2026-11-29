@@ -63,6 +63,7 @@ Cada error es `application/problem+json` (RFC 9457):
 | `auth.consent_required` | 400 | Acepta los Términos y condiciones y el Aviso de privacidad para continuar. | HU-01 / HU-47 |
 | `auth.invalid_code` | 400 | El código no es válido o ya venció. Pide uno nuevo. | HU-03 / HU-56 |
 | `auth.code_attempts_exceeded` | 429 | Demasiados intentos con este código. Pide uno nuevo. | HU-03 / HU-56 |
+| `account.pending_processes` | 409 | Todavía no puedes eliminar tu cuenta: tienes {lo que está en curso}. Primero termina o cancela lo que está en curso y vuelve a intentarlo. | SCRUM-130 (HU-46). El mensaje dice qué hay: "1 compra en curso", "2 ventas en curso", "1 apartado activo" |
 | `auth.resend_too_soon` | 429 | Espera un momento antes de pedir otro código. | HU-03 |
 
 ## M-02 · Perfil (`Modules/Profiles/ProfilesErrors.cs`)

@@ -25,6 +25,19 @@ internal interface IAccountDataEraser
 }
 
 /// <summary>
+/// Lo que impide eliminar una cuenta (SCRUM-130): compras, ventas o apartados en curso. Cada modulo da lo suyo; M-01
+/// no lee sus colecciones.
+/// </summary>
+internal interface IAccountDeletionGuard
+{
+    /// <summary>Lo que la cuenta tiene en curso, listo para mostrarse ("1 venta en curso"); vacio si nada.</summary>
+    /// <param name="userId">Id de la cuenta.</param>
+    /// <param name="cancellationToken">Cancelacion.</param>
+    /// <returns>Los motivos.</returns>
+    Task<IReadOnlyList<string>> PendingAsync(string userId, CancellationToken cancellationToken);
+}
+
+/// <summary>
 /// Eliminar mi cuenta y mis datos (HU-46, RNF-08, borrado real R11). Pide la contrasena actual: con
 /// una sesion robada no se puede borrar la cuenta. El usuario se borra al final, asi un fallo a
 /// medias deja la cuenta viva y la persona puede reintentar.
@@ -34,6 +47,7 @@ internal sealed partial class AccountDeletionService(
     IVerificationCodeRepository codes,
     IRefreshTokenRepository tokens,
     IEnumerable<IAccountDataEraser> erasers,
+    IEnumerable<IAccountDeletionGuard> guards,
     PasswordHashing passwords,
     ILogger<AccountDeletionService> logger)
 {
@@ -41,7 +55,10 @@ internal sealed partial class AccountDeletionService(
     /// <param name="userId">Id de la cuenta (del access token).</param>
     /// <param name="request">Contrasena actual.</param>
     /// <param name="cancellationToken">Cancelacion.</param>
-    /// <returns>Exito, <c>auth.wrong_password</c> o <c>auth.session_expired</c> si la cuenta ya no existe.</returns>
+    /// <returns>
+    /// Exito, <c>auth.wrong_password</c>, <c>account.pending_processes</c> (compras, ventas o apartados en curso) o
+    /// <c>auth.session_expired</c> si la cuenta ya no existe.
+    /// </returns>
     public async Task<Result<bool>> DeleteAsync(string userId, DeleteAccountRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -55,6 +72,18 @@ internal sealed partial class AccountDeletionService(
         if (passwords.Verify(user.PasswordHash, request.Password) == PasswordCheck.Failed)
         {
             return AuthErrors.WrongPassword;
+        }
+
+        // SCRUM-130: con algo en curso no se borra nada; el mensaje dice que y como seguir.
+        var pending = new List<string>();
+        foreach (var guard in guards)
+        {
+            pending.AddRange(await guard.PendingAsync(user.Id, cancellationToken).ConfigureAwait(false));
+        }
+
+        if (pending.Count > 0)
+        {
+            return AuthErrors.PendingProcesses(pending);
         }
 
         foreach (var eraser in erasers)

@@ -225,7 +225,7 @@ internal sealed class OrderService(
             new Notice(
                 order.SellerId,
                 NotificationTypes.OrderCreated,
-                "Tienes un pedido nuevo",
+                NoticeTitles.WithContext("Tienes un pedido nuevo", order.Item.Title),
                 $"{ChatService.FirstName(order.BuyerName)} pidió {order.Item.Quantity} × {order.Item.Title}. Pedido #{OrderNumbers.Display(order.Number)}.",
                 NotificationTargets.Order,
                 order.Id,

@@ -1,3 +1,5 @@
+using System;
+
 namespace Musubi.Api.Modules.Notifications;
 
 // Tipos, pestanas y destinos de los avisos (HU-31): parte del contrato publico del modulo (INotificationCenter).
@@ -104,6 +106,32 @@ internal static class NotificationTypes
 
     /// <summary>"Retiramos tu publicacion" a quien vende (HU-39; solo push).</summary>
     public const string ProductRemoved = "product_removed";
+}
+
+/// <summary>
+/// SCRUM-130: el titulo de un aviso con su contexto, para saber de que se trata sin abrirlo:
+/// "Ana · Calculadora Casio", "Tu pedido fue aceptado · Bata talla M".
+/// </summary>
+internal static class NoticeTitles
+{
+    /// <summary>Largo maximo del contexto.</summary>
+    public const int ContextLength = 40;
+
+    /// <summary>El titulo y, si hay, el contexto (el producto o la solicitud) recortado.</summary>
+    /// <param name="title">El titulo.</param>
+    /// <param name="context">El nombre del producto o de la solicitud.</param>
+    /// <returns>El titulo con contexto.</returns>
+    public static string WithContext(string title, string? context)
+    {
+        var trimmed = context?.Trim();
+        if (string.IsNullOrEmpty(trimmed) || title.Contains(trimmed, StringComparison.OrdinalIgnoreCase))
+        {
+            return title;
+        }
+
+        var shortContext = trimmed.Length <= ContextLength ? trimmed : trimmed[..(ContextLength - 1)].TrimEnd() + "…";
+        return $"{title} · {shortContext}";
+    }
 }
 
 /// <summary>Lo que abre un aviso.</summary>

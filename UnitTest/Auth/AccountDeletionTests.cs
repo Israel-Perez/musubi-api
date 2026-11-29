@@ -34,8 +34,58 @@ public sealed class AccountDeletionTests
         }
     }
 
+    private sealed class FixedGuard(params string[] pending) : IAccountDeletionGuard
+    {
+        public Task<IReadOnlyList<string>> PendingAsync(string userId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<string>>(pending);
+    }
+
     private AccountDeletionService Service(params IAccountDataEraser[] erasers) =>
-        new(users, codes, tokens, erasers, passwords, NullLogger<AccountDeletionService>.Instance);
+        new(users, codes, tokens, erasers, [], passwords, NullLogger<AccountDeletionService>.Instance);
+
+    private AccountDeletionService Guarded(IAccountDeletionGuard[] guards, params IAccountDataEraser[] erasers) =>
+        new(users, codes, tokens, erasers, guards, passwords, NullLogger<AccountDeletionService>.Instance);
+
+    [Fact]
+    public async Task WithSomethingInProgress_NothingIsErased_AndTheMessageSaysWhat()
+    {
+        // SCRUM-130: compras, ventas o apartados en curso detienen la eliminacion, con el motivo.
+        var user = await ActiveUserAsync();
+        var listings = new RecordingEraser();
+
+        var result = await Guarded([new FixedGuard("1 venta en curso"), new FixedGuard("2 apartados activos")], listings)
+            .DeleteAsync(user.Id, new DeleteAccountRequest(Password), Ct);
+
+        Assert.Equal("account.pending_processes", result.Error?.Code);
+        Assert.Equal(409, result.Error?.Status);
+        Assert.Equal(
+            "Todavía no puedes eliminar tu cuenta: tienes 1 venta en curso y 2 apartados activos. Primero termina o cancela lo que está en curso y vuelve a intentarlo.",
+            result.Error?.Message);
+        Assert.Empty(listings.Erased);
+        Assert.NotNull(await users.FindByIdAsync(user.Id, Ct));
+    }
+
+    [Fact]
+    public async Task TheGuard_RunsOnlyAfterTheRightPassword()
+    {
+        var user = await ActiveUserAsync();
+
+        var result = await Guarded([new FixedGuard("1 compra en curso")])
+            .DeleteAsync(user.Id, new DeleteAccountRequest("no-es-la-contrasena"), Ct);
+
+        Assert.Equal("auth.wrong_password", result.Error?.Code);
+    }
+
+    [Fact]
+    public async Task WithNothingInProgress_TheAccountIsErased()
+    {
+        var user = await ActiveUserAsync();
+
+        var result = await Guarded([new FixedGuard()]).DeleteAsync(user.Id, new DeleteAccountRequest(Password), Ct);
+
+        Assert.Null(result.Error);
+        Assert.Null(await users.FindByIdAsync(user.Id, Ct));
+    }
 
     private async Task<UserDocument> ActiveUserAsync()
     {

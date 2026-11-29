@@ -756,7 +756,7 @@ public sealed class OrderServiceTests
 
         var notice = center.Sent.Single();
         Assert.Equal((diego, "order_created", "orders", "order", order.Id), (notice.UserId, notice.Type, notice.Category, notice.TargetType, notice.TargetId));
-        Assert.Equal("Tienes un pedido nuevo", notice.Title);
+        Assert.Equal("Tienes un pedido nuevo · Calculadora Casio fx-991ES Plus", notice.Title);
         Assert.Equal($"Ana pidió 2 × Calculadora Casio fx-991ES Plus. Pedido #{order.Number}.", notice.Body);
     }
 }

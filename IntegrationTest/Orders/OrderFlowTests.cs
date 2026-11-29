@@ -203,18 +203,29 @@ public sealed class OrderFlowTests(AuthApiFactory factory) : IClassFixture<AuthA
     }
 
     [Fact]
-    public async Task DeletingTheBuyerAccount_CancelsTheOrder_ForTheSeller()
+    public async Task DeletingAnAccount_WithAnOrderInProgress_Is409WithTheReason_ForBothParties()
     {
+        // SCRUM-130 (HU-46): con una compra o una venta en curso no se elimina nada, y el mensaje dice por que.
         var diego = await MemberAsync();
         var ana = await MemberAsync();
         var id = (await AuthFlow.JsonAsync(await CreateAsync(ana, await ChatAsync(ana, await PublishAsync(diego))))).GetProperty("id").GetString();
 
-        var deleted = await ana.Client.PostAsJsonAsync(new Uri("/api/v1/account/delete", UriKind.Relative), new { password = AuthFlow.Password }, Ct);
-        var asSeller = await GetJsonAsync(diego, $"/api/v1/orders/{id}");
+        var asBuyer = await ana.Client.PostAsJsonAsync(new Uri("/api/v1/account/delete", UriKind.Relative), new { password = AuthFlow.Password }, Ct);
+        var asSeller = await diego.Client.PostAsJsonAsync(new Uri("/api/v1/account/delete", UriKind.Relative), new { password = AuthFlow.Password }, Ct);
 
+        await AuthFlow.AssertCodeAsync(asBuyer, HttpStatusCode.Conflict, "account.pending_processes");
+        await AuthFlow.AssertCodeAsync(asSeller, HttpStatusCode.Conflict, "account.pending_processes");
+        Assert.Contains("1 compra en curso", (await AuthFlow.JsonAsync(asBuyer)).GetProperty("title").GetString(), StringComparison.Ordinal);
+        Assert.Contains("1 venta en curso", (await AuthFlow.JsonAsync(asSeller)).GetProperty("title").GetString(), StringComparison.Ordinal);
+        // Nada se borro: el pedido sigue igual para las dos partes.
+        Assert.Equal("pending", (await GetJsonAsync(diego, $"/api/v1/orders/{id}")).GetProperty("status").GetString());
+
+        // Ya sin nada en curso, se elimina.
+        var cancelled = await ana.Client.PostAsJsonAsync(new Uri($"/api/v1/orders/{id}/cancel", UriKind.Relative), new { reason = "changed_mind" }, Ct);
+        Assert.True(cancelled.IsSuccessStatusCode);
+        var deleted = await ana.Client.PostAsJsonAsync(new Uri("/api/v1/account/delete", UriKind.Relative), new { password = AuthFlow.Password }, Ct);
         Assert.True(deleted.IsSuccessStatusCode);
-        Assert.Equal("cancelled", asSeller.GetProperty("status").GetString());
-        Assert.Equal("Usuario eliminado", asSeller.GetProperty("buyer").GetProperty("name").GetString());
+        Assert.Equal("Usuario eliminado", (await GetJsonAsync(diego, $"/api/v1/orders/{id}")).GetProperty("buyer").GetProperty("name").GetString());
     }
 
     [Fact]

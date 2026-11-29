@@ -252,6 +252,15 @@ internal interface IOrderRepository
     Task<bool> HasOpenForProductAsync(string productId, CancellationToken cancellationToken);
 
     /// <summary>
+    /// SCRUM-130: cuantos pedidos abiertos (pendientes o confirmados) tiene una persona como compradora y como
+    /// vendedora. Si hay alguno, no puede eliminar su cuenta.
+    /// </summary>
+    /// <param name="userId">La persona.</param>
+    /// <param name="cancellationToken">Cancelacion.</param>
+    /// <returns>Los dos conteos.</returns>
+    Task<(long AsBuyer, long AsSeller)> CountOpenByUserAsync(string userId, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Borrado de una cuenta (HU-46, R11): cancela sus pedidos abiertos y reemplaza su nombre en los que conserva la
     /// otra parte.
     /// </summary>
@@ -635,6 +644,20 @@ internal sealed class MongoOrderRepository(IMongoDatabase database) : IOrderRepo
             && await orders.Find(Filter.Eq(o => o.Item.ProductId, productId) & Filter.In(o => o.Status, OrderStatuses.Open))
                 .Limit(1)
                 .AnyAsync(cancellationToken).ConfigureAwait(false);
+
+    /// <inheritdoc />
+    public async Task<(long AsBuyer, long AsSeller)> CountOpenByUserAsync(string userId, CancellationToken cancellationToken)
+    {
+        if (!ObjectId.TryParse(userId, out _))
+        {
+            return (0, 0);
+        }
+
+        var open = Filter.In(o => o.Status, OrderStatuses.Open);
+        var asBuyer = await orders.CountDocumentsAsync(Filter.Eq(o => o.BuyerId, userId) & open, cancellationToken: cancellationToken).ConfigureAwait(false);
+        var asSeller = await orders.CountDocumentsAsync(Filter.Eq(o => o.SellerId, userId) & open, cancellationToken: cancellationToken).ConfigureAwait(false);
+        return (asBuyer, asSeller);
+    }
 
     /// <inheritdoc />
     public async Task<long> ReleaseAccountAsync(string userId, string replacementName, DateTime now, CancellationToken cancellationToken)
@@ -1053,6 +1076,17 @@ internal sealed class InMemoryOrderRepository : IOrderRepository
         lock (gate)
         {
             return Task.FromResult(orders.Exists(o => string.Equals(o.Item.ProductId, productId, StringComparison.Ordinal) && IsOpen(o)));
+        }
+    }
+
+    /// <inheritdoc />
+    public Task<(long AsBuyer, long AsSeller)> CountOpenByUserAsync(string userId, CancellationToken cancellationToken)
+    {
+        lock (gate)
+        {
+            return Task.FromResult<(long, long)>((
+                orders.LongCount(o => string.Equals(o.BuyerId, userId, StringComparison.Ordinal) && IsOpen(o)),
+                orders.LongCount(o => string.Equals(o.SellerId, userId, StringComparison.Ordinal) && IsOpen(o))));
         }
     }
 

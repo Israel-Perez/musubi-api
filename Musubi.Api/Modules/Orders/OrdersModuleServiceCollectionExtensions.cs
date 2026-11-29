@@ -9,6 +9,7 @@ using Musubi.Api.Modules.Auth;
 using Musubi.Api.Modules.Listings;
 using Musubi.Api.Modules.Orders.Data;
 using Musubi.Api.Platform.Data;
+using Musubi.Api.Platform.Realtime;
 
 namespace Musubi.Api.Modules.Orders;
 
@@ -22,9 +23,12 @@ internal static class OrdersModuleServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         var orders = new InMemoryOrderRepository();
-        services.AddSingleton<IOrderRepository>(provider => MongoServiceCollectionExtensions.UseInMemory(provider)
-            ? orders
-            : new MongoOrderRepository(provider.GetRequiredService<IMongoDatabase>()));
+        // SCRUM-130: cada escritura avisa en tiempo real a las dos partes (LiveOrderRepository).
+        services.AddSingleton<IOrderRepository>(provider => new LiveOrderRepository(
+            MongoServiceCollectionExtensions.UseInMemory(provider)
+                ? orders
+                : new MongoOrderRepository(provider.GetRequiredService<IMongoDatabase>()),
+            provider.GetRequiredService<ILiveUpdates>()));
         var points = new InMemoryMeetingPointRepository();
         services.AddSingleton<IMeetingPointRepository>(provider => MongoServiceCollectionExtensions.UseInMemory(provider)
             ? points
@@ -38,6 +42,8 @@ internal static class OrdersModuleServiceCollectionExtensions
         services.AddSingleton<IOrderRatingGate, OrderRatingGate>();
         services.AddSingleton<IMeetingPointDirectory, MeetingPointDirectory>();
         services.AddSingleton<IAccountDataEraser, OrderAccountEraser>();
+        // SCRUM-130: con compras, ventas o apartados en curso no se elimina la cuenta.
+        services.AddSingleton<IAccountDeletionGuard, OrderDeletionGuard>();
 
         // HU-62: "Ya llegue" y el recordatorio una hora antes de la entrega.
         services.AddSingleton<OrderArrivalService>();
@@ -60,9 +66,11 @@ internal static class OrdersModuleServiceCollectionExtensions
 
         // HU-52: apartados de 24 h (uno activo a la vez) y su vencimiento.
         var reservations = new InMemoryReservationRepository();
-        services.AddSingleton<IReservationRepository>(provider => MongoServiceCollectionExtensions.UseInMemory(provider)
-            ? reservations
-            : new MongoReservationRepository(provider.GetRequiredService<IMongoDatabase>()));
+        services.AddSingleton<IReservationRepository>(provider => new LiveReservationRepository(
+            MongoServiceCollectionExtensions.UseInMemory(provider)
+                ? reservations
+                : new MongoReservationRepository(provider.GetRequiredService<IMongoDatabase>()),
+            provider.GetRequiredService<ILiveUpdates>()));
         services.AddSingleton<ReservationService>();
         services.AddSingleton<ReservationExpiryJob>();
         services.AddHostedService<ReservationExpiryWorker>();
@@ -183,5 +191,39 @@ internal sealed class OrderAccountEraser(IOrderRepository orders, IProductStock 
         {
             await stock.ReleaseAsync(item.ProductId!, item.Quantity, cancellationToken).ConfigureAwait(false);
         }
+    }
+}
+
+/// <summary>
+/// SCRUM-130 (HU-46): lo que una cuenta tiene en curso en M-08. Un pedido pendiente o confirmado (como comprador o
+/// vendedor) y un apartado activo detienen la eliminacion, con el motivo.
+/// </summary>
+/// <param name="orders">Pedidos.</param>
+/// <param name="reservations">Apartados.</param>
+internal sealed class OrderDeletionGuard(IOrderRepository orders, IReservationRepository reservations) : IAccountDeletionGuard
+{
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<string>> PendingAsync(string userId, CancellationToken cancellationToken)
+    {
+        var (purchases, sales) = await orders.CountOpenByUserAsync(userId, cancellationToken).ConfigureAwait(false);
+        var reserved = (await reservations.FindActiveByUserAsync(userId, cancellationToken).ConfigureAwait(false)).Count;
+
+        var pending = new List<string>();
+        if (purchases > 0)
+        {
+            pending.Add(purchases == 1 ? "1 compra en curso" : $"{purchases} compras en curso");
+        }
+
+        if (sales > 0)
+        {
+            pending.Add(sales == 1 ? "1 venta en curso" : $"{sales} ventas en curso");
+        }
+
+        if (reserved > 0)
+        {
+            pending.Add(reserved == 1 ? "1 apartado activo" : $"{reserved} apartados activos");
+        }
+
+        return pending;
     }
 }

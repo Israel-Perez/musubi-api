@@ -490,6 +490,6 @@ public sealed class AgreementServiceTests
         Assert.EndsWith("Ana creará el pedido.", notices[1].Body, StringComparison.Ordinal);
         Assert.All(notices, n => Assert.Equal(("orders", "conversation", conversation), (n.Category, n.TargetType, n.TargetId)));
         // El aviso del chat ("Diego pidió…") tambien llega por push a la otra persona.
-        Assert.Contains(center.Sent, n => n.Type == "message" && n.UserId == diego && n.Title == "Resumen con IA");
+        Assert.Contains(center.Sent, n => n.Type == "message" && n.UserId == diego && n.Title == "Resumen con IA · Calculadora Casio");
     }
 }

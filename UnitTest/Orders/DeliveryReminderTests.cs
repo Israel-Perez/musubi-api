@@ -121,7 +121,7 @@ public sealed class DeliveryReminderTests
         var push = Assert.Single(center.Sent);
         Assert.Equal(diego, push.UserId);
         Assert.Equal(NotificationTypes.OrderArrived, push.Type);
-        Assert.Equal("Ana ya llegó", push.Title);
+        Assert.Equal("Ana ya llegó · Calculadora Casio fx-991ES Plus", push.Title);
         Assert.Equal("Te espera en Biblioteca para el pedido #MS-1001.", push.Body);
         Assert.Equal($"order_arrived:{order}:buyer", push.DedupeKey);
     }

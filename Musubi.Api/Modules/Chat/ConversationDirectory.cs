@@ -291,7 +291,7 @@ internal sealed class ConversationNotices(
         // HU-31: la otra persona se entera aunque no tenga la app abierta (RN-40).
         var recipientId = string.Equals(conversation.BuyerId, senderId, StringComparison.Ordinal) ? conversation.SellerId : conversation.BuyerId;
         await center.NotifyAsync(
-            new Notice(recipientId, NotificationTypes.Message, pushTitle, notice, NotificationTargets.Conversation, conversation.Id),
+            new Notice(recipientId, NotificationTypes.Message, NoticeTitles.WithContext(pushTitle, conversation.Context.Title), notice, NotificationTargets.Conversation, conversation.Id),
             cancellationToken).ConfigureAwait(false);
     }
 

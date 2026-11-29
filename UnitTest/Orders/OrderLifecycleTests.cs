@@ -275,7 +275,7 @@ public sealed class OrderLifecycleTests
         var listing = await ProductOfAsync(product);
         Assert.Equal((1, ProductStatuses.Active), (listing.Stock, listing.Status));
         var notice = Assert.Single(center.Sent);
-        Assert.Equal((diego, NotificationTypes.OrderCancelled, "Pedido cancelado"), (notice.UserId, notice.Type, notice.Title));
+        Assert.Equal((diego, NotificationTypes.OrderCancelled, "Pedido cancelado · Calculadora Casio fx-991ES Plus"), (notice.UserId, notice.Type, notice.Title));
         Assert.Equal("Ana canceló el pedido #MS-1001: Ya no lo necesito.", notice.Body);
     }
 
@@ -289,7 +289,7 @@ public sealed class OrderLifecycleTests
         Assert.Equal(("cancelled", "seller"), (result.Value!.Status, result.Value.Cancellation!.By));
         Assert.Equal(2, (await ProductOfAsync(product)).Stock);
         var notice = Assert.Single(center.Sent);
-        Assert.Equal((ana, "Tu pedido fue rechazado", "Diego rechazó el pedido #MS-1001: Ya no tengo el producto."), (notice.UserId, notice.Title, notice.Body));
+        Assert.Equal((ana, "Tu pedido fue rechazado · Calculadora Casio fx-991ES Plus", "Diego rechazó el pedido #MS-1001: Ya no tengo el producto."), (notice.UserId, notice.Title, notice.Body));
     }
 
     [Theory]
@@ -360,7 +360,7 @@ public sealed class OrderLifecycleTests
         await service.ConfirmHandoverAsync(ana, order, Ct);
 
         var notice = Assert.Single(center.Sent);
-        Assert.Equal((diego, "Confirma la entrega"), (notice.UserId, notice.Title));
+        Assert.Equal((diego, "Confirma la entrega · Calculadora Casio fx-991ES Plus"), (notice.UserId, notice.Title));
     }
 
     [Fact]
