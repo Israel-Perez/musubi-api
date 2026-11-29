@@ -1,5 +1,9 @@
 # Memoria del proyecto — musubi-api
 
+## Lote 1.0.0+16 (30-Nov-2026)
+
+- Fila de la matriz (sección compartida) para la app `1.0.0+16` en la prueba cerrada, con la API `0.5.0-alpha.52` (SCRUM-130).
+
 ## SCRUM-130 (30-Nov-2026): compra y venta en tiempo real, avisos con contexto y eliminar cuenta
 
 - **Tiempo real (API `0.5.0-alpha.52`):** antes, el hub solo mandaba mensajes, acuerdos, "escribiendo…" y "leído"; ningún cambio de pedido o apartado. Por eso la otra persona tenía que salir y volver a entrar. Ahora `LiveOrderRepository` y `LiveReservationRepository` decoran los repositorios y, después de cada escritura que deja el registro, mandan `changed` `{ type, id, conversationId }` a las dos partes (`ILiveUpdates`, lo implementa `ChatNotifier`). Un solo lugar: ningún servicio se puede olvidar. La prueba es `OrderLifecycleFlowTests.EachOrderChange_ArrivesInRealTime_ToBothParties_AndNotToOthers`.
