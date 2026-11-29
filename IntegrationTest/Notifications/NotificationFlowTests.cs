@@ -112,7 +112,7 @@ public sealed class NotificationFlowTests(AuthApiFactory factory) : IClassFixtur
         var item = page.GetProperty("items")[0];
 
         Assert.Equal(1, page.GetProperty("unread").GetInt64());
-        Assert.Equal(("order_created", "Tienes un pedido nuevo", false), (item.GetProperty("type").GetString(), item.GetProperty("title").GetString(), item.GetProperty("read").GetBoolean()));
+        Assert.Equal(("order_created", "Tienes un pedido nuevo · Calculadora Casio fx-991ES Plus", false), (item.GetProperty("type").GetString(), item.GetProperty("title").GetString(), item.GetProperty("read").GetBoolean()));
         Assert.Equal(("order", orderId), (item.GetProperty("target").GetProperty("type").GetString(), item.GetProperty("target").GetProperty("id").GetString()));
         Assert.Empty((await AuthFlow.JsonAsync(await ana.Client.GetAsync(new Uri("/api/v1/notifications", UriKind.Relative), Ct))).GetProperty("items").EnumerateArray());
 

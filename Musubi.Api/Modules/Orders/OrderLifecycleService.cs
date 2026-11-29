@@ -379,6 +379,6 @@ internal sealed class OrderLifecycleService(
 
     private Task NotifyAsync(string userId, string type, string title, string body, OrderDocument order, CancellationToken cancellationToken) =>
         center.NotifyAsync(
-            new Notice(userId, type, title, body, NotificationTargets.Order, order.Id, NotificationCategories.Orders),
+            new Notice(userId, type, NoticeTitles.WithContext(title, order.Item.Title), body, NotificationTargets.Order, order.Id, NotificationCategories.Orders),
             cancellationToken);
 }

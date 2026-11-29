@@ -77,7 +77,7 @@ internal sealed class OrderArrivalService(
             new Notice(
                 seller ? arrived.BuyerId : arrived.SellerId,
                 NotificationTypes.OrderArrived,
-                $"{name} ya llegó",
+                NoticeTitles.WithContext($"{name} ya llegó", arrived.Item.Title),
                 $"Te espera en {place} para el pedido #{OrderNumbers.Display(arrived.Number)}.",
                 NotificationTargets.Order,
                 arrived.Id,
@@ -139,7 +139,7 @@ internal sealed class DeliveryReminderJob(IOrderRepository orders, INotification
             new Notice(
                 userId,
                 NotificationTypes.DeliveryReminder,
-                $"Tu entrega del pedido #{OrderNumbers.Display(order.Number)}",
+                NoticeTitles.WithContext($"Tu entrega del pedido #{OrderNumbers.Display(order.Number)}", order.Item.Title),
                 Text(order, otherName),
                 NotificationTargets.Order,
                 order.Id,

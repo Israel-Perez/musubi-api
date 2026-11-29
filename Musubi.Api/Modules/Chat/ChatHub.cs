@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Logging;
+using Musubi.Api.Platform.Realtime;
 using StackExchange.Redis;
 
 namespace Musubi.Api.Modules.Chat;
@@ -51,6 +52,12 @@ internal sealed class ChatHub(ChatService chat) : Hub
     /// confirmo, se descarto o ya es pedido). La app vuelve a leerlo; el evento no lleva datos del acuerdo.
     /// </summary>
     public const string AgreementChanged = "agreementChanged";
+
+    /// <summary>
+    /// SCRUM-130: evento con un <see cref="Musubi.Api.Platform.Realtime.LiveChange"/> (<c>{ type, id, conversationId }</c>):
+    /// un pedido o un apartado de esta persona cambio. La app lo vuelve a pedir sin que nadie recargue.
+    /// </summary>
+    public const string Changed = "changed";
 }
 
 /// <summary>Carga del evento <see cref="ChatHub.AgreementChanged"/>.</summary>
@@ -61,8 +68,22 @@ public sealed record AgreementChangedEvent(string ConversationId);
 /// Entrega los eventos del chat por el hub. Si Redis (el backplane) no responde, el mensaje ya quedo
 /// guardado: se registra y la app lo ve al volver a cargar la conversacion (degradacion controlada).
 /// </summary>
-internal sealed partial class ChatNotifier(IHubContext<ChatHub> hub, ILogger<ChatNotifier> logger)
+internal sealed partial class ChatNotifier(IHubContext<ChatHub> hub, ILogger<ChatNotifier> logger) : ILiveUpdates
 {
+    /// <inheritdoc />
+    public async Task ChangedAsync(IReadOnlyCollection<string> userIds, LiveChange change, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        try
+        {
+            await hub.Clients.Users(userIds).SendAsync(ChatHub.Changed, change, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is RedisException or TimeoutException)
+        {
+            LogUndelivered(logger, ex, change.Id);
+        }
+    }
+
     /// <summary>Avisa a los participantes de un mensaje nuevo (tambien al remitente: sus otros dispositivos).</summary>
     /// <param name="participants">Ids de los participantes.</param>
     /// <param name="message">El mensaje.</param>

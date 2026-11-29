@@ -174,14 +174,14 @@ public sealed class OrderPaymentTests
         Assert.Equal(("4829173", Now.UtcDateTime), (reported.Value!.Payment!.Reference, reported.Value.Payment.ReportedAt));
         var notice = Assert.Single(center.Sent);
         Assert.Equal(
-            (diego, NotificationTypes.TransferReported, "Ana dice que ya te transfirió", "Pedido #MS-1001 · $500. Búscalo en tu banco y confirma que te llegó."),
+            (diego, NotificationTypes.TransferReported, "Ana dice que ya te transfirió · Calculadora Casio fx-991ES Plus", "Pedido #MS-1001 · $500. Búscalo en tu banco y confirma que te llegó."),
             (notice.UserId, notice.Type, notice.Title, notice.Body));
 
         var accepted = await lifecycle.AcceptAsync(diego, order, Ct);
 
         Assert.Equal((OrderStatuses.Confirmed, Now.UtcDateTime), (accepted.Value!.Status, accepted.Value.Payment!.ValidatedAt));
         Assert.Equal(0, (await products.FindByIdAsync(product, Ct))!.Stock); // RF-34: la pieza queda apartada
-        Assert.Equal(("¡Diego confirmó tu pago!", ana), (center.Sent[^1].Title, center.Sent[^1].UserId));
+        Assert.Equal(("¡Diego confirmó tu pago! · Calculadora Casio fx-991ES Plus", ana), (center.Sent[^1].Title, center.Sent[^1].UserId));
         Assert.Null(accepted.Value.Payment.DeliveryCode); // por transferencia no hay codigo
     }
 
@@ -210,7 +210,7 @@ public sealed class OrderPaymentTests
 
         Assert.Equal(Now.UtcDateTime, notYet.Value!.Payment!.NotReceivedAt);
         Assert.Equal(
-            (ana, NotificationTypes.TransferNotReceived, "Diego todavía no ve tu transferencia"),
+            (ana, NotificationTypes.TransferNotReceived, "Diego todavía no ve tu transferencia · Calculadora Casio fx-991ES Plus"),
             (center.Sent[^1].UserId, center.Sent[^1].Type, center.Sent[^1].Title));
         var again = await payments.ReportTransferAsync(ana, order, new ReportTransferRequest("4829174"), Ct);
         Assert.Equal(("4829174", null), (again.Value!.Payment!.Reference, again.Value.Payment.NotReceivedAt));
@@ -227,7 +227,7 @@ public sealed class OrderPaymentTests
 
         var reminder = center.Sent[^1];
         Assert.Equal(
-            (diego, NotificationTypes.TransferReminder, "Confirma la transferencia de Ana", $"transfer_reminder:{order}"),
+            (diego, NotificationTypes.TransferReminder, "Confirma la transferencia de Ana · Calculadora Casio fx-991ES Plus", $"transfer_reminder:{order}"),
             (reminder.UserId, reminder.Type, reminder.Title, reminder.DedupeKey));
         // Decision de la usuaria (15-Nov-2026): no se cancela solo.
         Assert.Equal(OrderStatuses.Pending, (await orders.FindByIdAsync(order, Ct))!.Status);
@@ -264,7 +264,7 @@ public sealed class OrderPaymentTests
         Assert.Equal(ProductStatuses.Sold, (await products.FindByIdAsync(product, Ct))!.Status); // RN-05
         var notice = center.Sent[^1];
         Assert.Equal(
-            (ana, NotificationTypes.OrderCompleted, "¡Pedido completado!", "Diego ingresó tu código y confirmó el pago. Toca para calificar."),
+            (ana, NotificationTypes.OrderCompleted, "¡Pedido completado! · Calculadora Casio fx-991ES Plus", "Diego ingresó tu código y confirmó el pago. Toca para calificar."),
             (notice.UserId, notice.Type, notice.Title, notice.Body));
     }
 

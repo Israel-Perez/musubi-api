@@ -373,7 +373,7 @@ internal sealed class ReservationService(
 
     internal Task NotifyAsync(string userId, string type, string title, string body, ReservationDocument r, CancellationToken cancellationToken) =>
         center.NotifyAsync(
-            new Notice(userId, type, title, body, NotificationTargets.Reservation, r.Id, NotificationCategories.Orders),
+            new Notice(userId, type, NoticeTitles.WithContext(title, r.Title), body, NotificationTargets.Reservation, r.Id, NotificationCategories.Orders),
             cancellationToken);
 
     private static string? RoleOf(ReservationDocument r, string userId)

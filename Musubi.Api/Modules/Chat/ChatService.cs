@@ -373,7 +373,8 @@ internal sealed partial class ChatService(
         // HU-31 (RF-42): push al otro participante. Si tiene el chat abierto, la app no lo muestra.
         var recipientId = recipientRole == BuyerRole ? conversation.BuyerId : conversation.SellerId;
         await center.NotifyAsync(
-            new Notice(recipientId, NotificationTypes.Message, FirstName(member.FullName), text, NotificationTargets.Conversation, conversation.Id),
+            // SCRUM-130: de quien y sobre que producto o solicitud ("Ana · Calculadora Casio").
+            new Notice(recipientId, NotificationTypes.Message, NoticeTitles.WithContext(FirstName(member.FullName), conversation.Context.Title), text, NotificationTargets.Conversation, conversation.Id),
             cancellationToken).ConfigureAwait(false);
         return response;
     }

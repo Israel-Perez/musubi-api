@@ -466,7 +466,7 @@ public sealed class ChatServiceTests
         await service.SendAsync(buyer, started.Conversation.Id, new SendMessageRequest("¿Sigue disponible?"), Ct);
 
         var notice = center.Sent.Single();
-        Assert.Equal((seller, "message", "Ana", "¿Sigue disponible?"), (notice.UserId, notice.Type, notice.Title, notice.Body));
+        Assert.Equal((seller, "message", "Ana · Calculadora Casio fx-991ES Plus", "¿Sigue disponible?"), (notice.UserId, notice.Type, notice.Title, notice.Body));
         Assert.Equal(("conversation", started.Conversation.Id), (notice.TargetType, notice.TargetId));
         Assert.Null(notice.Category);
     }

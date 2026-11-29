@@ -13,6 +13,7 @@ using Musubi.Api.Modules.Chat.Data;
 using Musubi.Api.Platform.Auth;
 using Musubi.Api.Platform.Data;
 using Musubi.Api.Platform.Media;
+using Musubi.Api.Platform.Realtime;
 
 namespace Musubi.Api.Modules.Chat;
 
@@ -43,6 +44,8 @@ internal static class ChatModuleServiceCollectionExtensions
         services.AddSingleton<IConversationOpener, ConversationOpener>();
         services.AddSingleton<IConversationNotices, ConversationNotices>();
         services.AddSingleton<ChatNotifier>();
+        // SCRUM-130: los cambios de pedidos y apartados en tiempo real salen por este mismo hub.
+        services.AddSingleton<ILiveUpdates>(provider => provider.GetRequiredService<ChatNotifier>());
         services.AddSingleton<ChatService>();
         services.AddSingleton<IAccountDataEraser, ChatAccountEraser>();
 

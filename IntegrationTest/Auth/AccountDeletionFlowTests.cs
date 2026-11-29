@@ -93,9 +93,16 @@ public sealed class AccountDeletionFlowTests(AuthApiFactory factory) : IClassFix
     {
         var (email, refreshToken, client) = await SignedInAsync();
         string photo;
+        string wantedId;
         using (client)
         {
             photo = await PublishWithPhotoAsync(client);
+            // SCRUM-130: tambien una solicitud "Se busca" activa.
+            var wanted = await client.PostAsJsonAsync(
+                new Uri("/api/v1/wanted", UriKind.Relative),
+                new { title = "Bata de laboratorio talla M", category = "laboratorio", budgetCents = 30_000, quantity = 1 },
+                Ct);
+            wantedId = (await AuthFlow.JsonAsync(wanted)).GetProperty("id").GetString()!;
 
             var deleted = await DeleteAccountAsync(client, AuthFlow.Password);
 
@@ -111,6 +118,8 @@ public sealed class AccountDeletionFlowTests(AuthApiFactory factory) : IClassFix
         var showcase = await AuthFlow.JsonAsync(await anonymous.GetAsync(new Uri("/api/v1/products", UriKind.Relative), Ct));
         Assert.DoesNotContain(showcase.GetProperty("items").EnumerateArray(), p => p.GetProperty("photos")[0].GetString() == "/" + photo);
         Assert.Equal(HttpStatusCode.NotFound, (await anonymous.GetAsync(new Uri("/" + photo, UriKind.Relative), Ct)).StatusCode);
+        var board = await AuthFlow.JsonAsync(await anonymous.GetAsync(new Uri("/api/v1/wanted", UriKind.Relative), Ct));
+        Assert.DoesNotContain(board.GetProperty("items").EnumerateArray(), w => w.GetProperty("id").GetString() == wantedId);
 
         // El correo queda libre (borrado real, R11).
         var again = await flow.PostAsync(

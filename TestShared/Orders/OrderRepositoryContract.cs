@@ -159,6 +159,21 @@ public abstract class OrderRepositoryContract
     }
 
     [Fact]
+    public async Task CountOpenByUser_CountsPendingAndConfirmed_AsBuyerAndAsSeller()
+    {
+        // SCRUM-130: lo que impide eliminar la cuenta.
+        var ana = AuthIds.New();
+        await Orders.TryInsertAsync(Order(buyerId: ana), Ct);
+        await Orders.TryInsertAsync(Order(buyerId: ana, status: OrderStatuses.Confirmed), Ct);
+        await Orders.TryInsertAsync(Order(sellerId: ana), Ct);
+        await Orders.TryInsertAsync(Order(buyerId: ana, status: OrderStatuses.Completed), Ct);
+        await Orders.TryInsertAsync(Order(sellerId: ana, status: OrderStatuses.Cancelled), Ct);
+
+        Assert.Equal((2L, 1L), await Orders.CountOpenByUserAsync(ana, Ct));
+        Assert.Equal((0L, 0L), await Orders.CountOpenByUserAsync(AuthIds.New(), Ct));
+    }
+
+    [Fact]
     public async Task ReleaseAccount_CancelsOpenOrders_AndReplacesTheName()
     {
         var gone = AuthIds.New();

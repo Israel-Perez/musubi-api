@@ -197,7 +197,7 @@ internal sealed partial class OrderPaymentService(
     /// <returns>Tarea.</returns>
     internal Task NotifyAsync(string userId, string type, string title, string body, OrderDocument order, string? dedupeKey, CancellationToken cancellationToken) =>
         center.NotifyAsync(
-            new Notice(userId, type, title, body, NotificationTargets.Order, order.Id, NotificationCategories.Orders, dedupeKey),
+            new Notice(userId, type, NoticeTitles.WithContext(title, order.Item.Title), body, NotificationTargets.Order, order.Id, NotificationCategories.Orders, dedupeKey),
             cancellationToken);
 
     private static string? RoleOf(OrderDocument order, string userId)
