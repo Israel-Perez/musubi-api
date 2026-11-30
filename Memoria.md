@@ -1,5 +1,9 @@
 # Memoria del proyecto — musubi-api
 
+## Lote 1.0.0+17 (30-Nov-2026)
+
+- Fila de la matriz (sección compartida) para la app `1.0.0+17` en la prueba cerrada, con la API `0.5.0-alpha.53` (SCRUM-131). `infra-up` run 46350911943: `db/037`, el WAF y la imagen; bloqueo (`auth.login_locked` al 5.º intento) y WAF (XSS → 403) probados en producción.
+
 ## SCRUM-131 (30-Nov-2026): seguridad de nivel fintech
 
 - **Para qué:** la auditoría v2 dejaba en amarillo "¿nivel fintech?". Se agregan los controles que faltaban y que se pueden demostrar con pruebas: bloqueo por intentos, verificación en dos pasos, WAF y la matriz de controles (`docs/seguridad/matriz-controles.md`). En la app: pinning de certificados y aviso de root.
