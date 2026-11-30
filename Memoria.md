@@ -3,7 +3,7 @@
 ## Trazas buscables (30-Nov-2026, SCRUM-131, infra `0.3.12`)
 
 - Verificado en producción con infra `0.3.11`: el colector ADOT arrancó sin errores y X-Ray recibió 12 trazas de 80 peticiones (servicio `musubi-api`). `musubi.request_id` llegaba como metadata, que X-Ray no busca: `indexed_attributes` del exportador `awsxray` lo vuelve anotación. Verificado con infra `0.3.12`: el `traceId` de un 404 real encuentra su traza.
-- **Errores a evitar:** `aws xray get-trace-summaries` sin `--time-range-type Event` sale vacío con ID de W3C (filtra por la hora del ID). X-Ray guarda la anotación con su punto (`musubi.request_id`, no `musubi_request_id`): el filtro es `annotation[musubi.request_id] = "<traceId>"`; `annotation.musubi_request_id` no encuentra nada. En Git Bash, una ruta como `/musubi/prod/api` en un argumento de `aws` se convierte en ruta de Windows: usa `MSYS_NO_PATHCONV=1`.
+- **Errores a evitar:** `aws xray get-trace-summaries` sin `--time-range-type Event` sale vacío con ID de W3C (filtra por la hora del ID). X-Ray guarda la anotación con su punto (`musubi.request_id`, no `musubi_request_id`): el filtro es `annotation[musubi.request_id] = "<traceId>"`; `annotation.musubi_request_id` no encuentra nada. `TracingFlowTests` fallaba a veces en el CI ("Collection was modified"): `AddInMemoryExporter` agrega sin lock; `LockedListExporter` agrega bajo el lock de la colección y se quitó el paquete `OpenTelemetry.Exporter.InMemory`. En Git Bash, una ruta como `/musubi/prod/api` en un argumento de `aws` se convierte en ruta de Windows: usa `MSYS_NO_PATHCONV=1`.
 
 ## Trazas distribuidas (30-Nov-2026, SCRUM-131, API `0.5.0-alpha.54`, infra `0.3.11`)
 

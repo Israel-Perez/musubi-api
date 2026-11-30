@@ -19,7 +19,7 @@ Se completa **al iniciar la spec** (skill `spec-first-writing`):
   - El `traceId` del `problem+json` (el `TraceIdentifier`) va en la etiqueta `musubi.request_id`: la queja de un error lleva a su traza sin cambiar el contrato.
   - Apagado por defecto: en local y en las pruebas no sale nada.
 - **Excepción al stack (regla de 00-01):**
-  - Paquetes: `OpenTelemetry.Extensions.Hosting`, `OpenTelemetry.Instrumentation.AspNetCore`, `OpenTelemetry.Instrumentation.Http` y `OpenTelemetry.Exporter.OpenTelemetryProtocol` 1.21.0; `OpenTelemetry.Exporter.InMemory` 1.21.0 solo en `IntegrationTest`. Servicio: AWS X-Ray con el colector ADOT `v0.51.0`.
+  - Paquetes: `OpenTelemetry.Extensions.Hosting`, `OpenTelemetry.Instrumentation.AspNetCore`, `OpenTelemetry.Instrumentation.Http` y `OpenTelemetry.Exporter.OpenTelemetryProtocol` 1.21.0 (las pruebas exportan a una lista con `LockedListExporter`, sin paquete extra). Servicio: AWS X-Ray con el colector ADOT `v0.51.0`.
   - Licencia: Apache 2.0 (OpenTelemetry .NET y ADOT).
   - Mantenimiento: proyecto de la CNCF con versiones cada mes (1.21.0 del 11-Nov-2026); ADOT lo publica AWS (v0.51.0 del 29-Oct-2026).
   - Seguridad: sin avisos en NuGetAudit ni en GitHub Advisories al agregarlos; Package Source Mapping `OpenTelemetry` y `OpenTelemetry.*` verificado con caché vacía.

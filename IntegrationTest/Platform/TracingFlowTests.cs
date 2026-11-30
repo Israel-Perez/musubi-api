@@ -6,9 +6,30 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Musubi.Api.Platform.Observability;
+using OpenTelemetry;
 using OpenTelemetry.Trace;
 
 namespace IntegrationTest.Platform;
+
+/// <summary>
+/// Exportador en memoria que agrega bajo el <c>lock</c> de la coleccion. El de OpenTelemetry agrega sin lock y una
+/// prueba que la recorre mientras otra peticion termina falla con "Collection was modified".
+/// </summary>
+internal sealed class LockedListExporter(Collection<Activity> exported) : BaseExporter<Activity>
+{
+    public override ExportResult Export(in Batch<Activity> batch)
+    {
+        lock (exported)
+        {
+            foreach (var activity in batch)
+            {
+                exported.Add(activity);
+            }
+        }
+
+        return ExportResult.Success;
+    }
+}
 
 /// <summary>Fabrica con las trazas encendidas (100 %) y un exportador en memoria en lugar del OTLP.</summary>
 public sealed class TracingApiFactory : Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program>
@@ -29,7 +50,7 @@ public sealed class TracingApiFactory : Microsoft.AspNetCore.Mvc.Testing.WebAppl
             ["Observability:Tracing:Enabled"] = Enabled ? "true" : "false",
             ["Observability:Tracing:SampleRatio"] = "1",
         }));
-        builder.ConfigureTestServices(services => services.ConfigureOpenTelemetryTracerProvider(tracing => tracing.AddInMemoryExporter(Exported)));
+        builder.ConfigureTestServices(services => services.ConfigureOpenTelemetryTracerProvider(tracing => tracing.AddProcessor(new SimpleActivityExportProcessor(new LockedListExporter(Exported)))));
     }
 }
 
