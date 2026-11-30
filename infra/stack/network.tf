@@ -63,27 +63,16 @@ resource "aws_security_group" "alb" {
   vpc_id      = aws_vpc.main.id
 }
 
-resource "aws_vpc_security_group_ingress_rule" "alb_from_cloudfront" {
-  security_group_id = aws_security_group.alb.id
-  description       = "CloudFront (origin-facing)"
-  ip_protocol       = "tcp"
-  from_port         = 80
-  to_port           = 80
-  prefix_list_id    = data.aws_ec2_managed_prefix_list.cloudfront.id
-}
-
-# SCRUM-131: la lista de CloudFront pesa ~55 reglas (su MaxEntries) contra el tope de 60 por grupo de seguridad,
-# asi que no cabe dos veces en el mismo grupo. El 443 va en un grupo propio, tambien del balanceador.
+# SCRUM-131: la entrada (443 desde CloudFront) va en un grupo propio porque la lista de CloudFront pesa ~55 reglas
+# (su MaxEntries) contra el tope de 60 por grupo; "musubi-alb" conserva la salida hacia la API.
 resource "aws_security_group" "alb_https" {
-  count       = var.origin_domain == "" ? 0 : 1
   name        = "musubi-alb-https"
   description = "Balanceador: HTTPS solo desde CloudFront"
   vpc_id      = aws_vpc.main.id
 }
 
 resource "aws_vpc_security_group_ingress_rule" "alb_https_from_cloudfront" {
-  count             = var.origin_domain == "" ? 0 : 1
-  security_group_id = aws_security_group.alb_https[0].id
+  security_group_id = aws_security_group.alb_https.id
   description       = "CloudFront (origin-facing) por HTTPS"
   ip_protocol       = "tcp"
   from_port         = 443
