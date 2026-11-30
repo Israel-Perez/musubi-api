@@ -36,7 +36,7 @@ processors:
 exporters:
   awsxray:
     region: ${region}
-    # Anotaciones buscables en X-Ray: annotation.musubi_request_id = "<traceId del problem+json>".
+    # Anotaciones buscables en X-Ray: annotation[musubi.request_id] = "<traceId del problem+json>".
     indexed_attributes: [musubi.request_id, http.route]
 service:
   pipelines:
