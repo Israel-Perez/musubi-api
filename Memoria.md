@@ -1,5 +1,10 @@
 # Memoria del proyecto — musubi-api
 
+## Trazas buscables (30-Nov-2026, SCRUM-131, infra `0.3.12`)
+
+- Verificado en producción con infra `0.3.11`: el colector ADOT arrancó sin errores y X-Ray recibió 12 trazas de 80 peticiones (servicio `musubi-api`). `musubi.request_id` llegaba como metadata, que X-Ray no busca: `indexed_attributes` del exportador `awsxray` lo vuelve anotación (`annotation.musubi_request_id`).
+- **Errores a evitar:** `aws xray get-trace-summaries` sin `--time-range-type Event` sale vacío con ID de W3C (filtra por la hora del ID). En Git Bash, una ruta como `/musubi/prod/api` en un argumento de `aws` se convierte en ruta de Windows: usa `MSYS_NO_PATHCONV=1`.
+
 ## Trazas distribuidas (30-Nov-2026, SCRUM-131, API `0.5.0-alpha.54`, infra `0.3.11`)
 
 - OpenTelemetry 1.21.0 (`AddMusubiTracing`): `MusubiSampler` lee `Observability:Tracing` en cada decisión (las pruebas la cambian después del registro) y usa `TraceIdRatioBasedSampler` (10 %). OTLP a `OTEL_EXPORTER_OTLP_ENDPOINT`; en la nube, el contenedor `otel` (ADOT `v0.51.0`, red `musubi`, tope de 128 MB) manda a X-Ray con el rol de la instancia (IMDSv2 con límite de saltos 2).
