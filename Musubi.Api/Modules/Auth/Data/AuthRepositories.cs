@@ -79,6 +79,14 @@ internal interface IUserRepository
     /// <returns><c>true</c> si el usuario existia.</returns>
     Task<bool> UpdatePasswordHashAsync(string id, string passwordHash, DateTime updatedAt, CancellationToken cancellationToken);
 
+    /// <summary>Enciende o apaga la verificacion en dos pasos (SCRUM-131).</summary>
+    /// <param name="id">Id del usuario.</param>
+    /// <param name="enabled">Si se pide el codigo al iniciar sesion.</param>
+    /// <param name="updatedAt">Momento del cambio (UTC).</param>
+    /// <param name="cancellationToken">Cancelacion.</param>
+    /// <returns><c>true</c> si el usuario existia.</returns>
+    Task<bool> SetTwoStepAsync(string id, bool enabled, DateTime updatedAt, CancellationToken cancellationToken);
+
     /// <summary>Borrado real (HU-46, R11).</summary>
     /// <param name="id">Id del usuario.</param>
     /// <param name="cancellationToken">Cancelacion.</param>

@@ -34,9 +34,12 @@ internal sealed class VerificationCodeService(IVerificationCodeRepository codes,
             },
             cancellationToken).ConfigureAwait(false);
 
-        var message = purpose == VerificationPurposes.PasswordReset
-            ? AuthEmails.PasswordResetCode(user.EmailNormalized, user.FullName, plain)
-            : AuthEmails.VerificationCode(user.EmailNormalized, user.FullName, plain);
+        var message = purpose switch
+        {
+            VerificationPurposes.PasswordReset => AuthEmails.PasswordResetCode(user.EmailNormalized, user.FullName, plain),
+            VerificationPurposes.LoginTwoStep => AuthEmails.LoginCode(user.EmailNormalized, user.FullName, plain),
+            _ => AuthEmails.VerificationCode(user.EmailNormalized, user.FullName, plain),
+        };
         await email.SendAsync(message, cancellationToken).ConfigureAwait(false);
         return expiresAt;
     }

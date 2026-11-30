@@ -42,7 +42,7 @@ public sealed class AuthRoutesApiFactory : SecurityApiFactory
 }
 
 /// <summary>
-/// SCRUM-120 / OWASP API2 y API4: las 9 rutas anonimas de <c>/auth</c> (HU-01, HU-02, HU-03, HU-56), probadas en su
+/// SCRUM-120 / OWASP API2 y API4: las 10 rutas anonimas de <c>/auth</c> (HU-01, HU-02, HU-03, HU-56, SCRUM-131), probadas en su
 /// ruta real. Son publicas a proposito, asi que lo que se cuida es: limite de intentos por cliente, que no
 /// revelen si una cuenta existe, que no acepten campos de mas (asignacion masiva) y que no filtren detalle.
 /// </summary>
@@ -96,6 +96,7 @@ public sealed class AuthRoutesSecurityTests(AuthRoutesApiFactory factory) : ICla
         "/api/v1/auth/verification/resend",
         "/api/v1/auth/verification/confirm",
         "/api/v1/auth/login",
+        "/api/v1/auth/login/two-step",
         "/api/v1/auth/refresh",
         "/api/v1/auth/logout",
         "/api/v1/auth/password/forgot",
@@ -192,6 +193,53 @@ public sealed class AuthRoutesSecurityTests(AuthRoutesApiFactory factory) : ICla
 
         Assert.Equal(HttpStatusCode.BadRequest, oversized.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, missing.StatusCode);
+    }
+
+    [Fact]
+    public async Task Login_FiveWrongPasswordsFromManyIps_LockTheEmail_AndLookTheSameForAnUnknownEmail()
+    {
+        // SCRUM-131 (ASVS V2.2.1): el bloqueo es por correo, no por IP, asi repartir los intentos no sirve; y se ve
+        // igual para una cuenta que existe y para un correo sin cuenta.
+        var existing = await RegisterPendingAsync();
+        var unknown = NewEmail();
+        var titles = new List<string?>();
+        foreach (var email in new[] { existing, unknown })
+        {
+            for (var i = 1; i < 5; i++)
+            {
+                using var failed = await PostAsync("/api/v1/auth/login", new { email, password = "otra2026clave" });
+                Assert.Equal("auth.invalid_credentials", await CodeAsync(failed));
+            }
+
+            using var locked = await PostAsync("/api/v1/auth/login", new { email, password = "otra2026clave" });
+            Assert.Equal(HttpStatusCode.TooManyRequests, locked.StatusCode);
+            Assert.Equal("auth.login_locked", await CodeAsync(locked));
+
+            // Ni la contrasena correcta entra mientras dura.
+            using var right = await PostAsync("/api/v1/auth/login", new { email, password = Password });
+            Assert.Equal("auth.login_locked", await CodeAsync(right));
+            titles.Add((await JsonAsync(right)).GetProperty("title").GetString());
+        }
+
+        Assert.Equal(titles[0], titles[1]);
+    }
+
+    [Fact]
+    public async Task TwoStepConfirm_LooksTheSameForAnAccountAndAnUnknownEmail_AndNeverGivesASession()
+    {
+        // SCRUM-131: sin un inicio de sesion pendiente no hay codigo que adivinar, y la respuesta no revela si la
+        // cuenta existe o si usa la verificacion en dos pasos.
+        var existing = await RegisterPendingAsync();
+
+        using var forExisting = await PostAsync("/api/v1/auth/login/two-step", new { email = existing, code = "123456" });
+        using var forUnknown = await PostAsync("/api/v1/auth/login/two-step", new { email = NewEmail(), code = "123456" });
+        using var extraFields = await PostAsync("/api/v1/auth/login/two-step", new { email = existing, code = "123456", userId = "6716a0000000000000000001", twoStepEnabled = false });
+
+        Assert.Equal("auth.invalid_code", await CodeAsync(forExisting));
+        Assert.Equal("auth.invalid_code", await CodeAsync(forUnknown));
+        Assert.Equal("auth.invalid_code", await CodeAsync(extraFields));
+        Assert.Equal((await JsonAsync(forExisting)).GetProperty("title").GetString(), (await JsonAsync(forUnknown)).GetProperty("title").GetString());
+        Assert.False((await JsonAsync(extraFields)).TryGetProperty("accessToken", out _));
     }
 
     [Fact]

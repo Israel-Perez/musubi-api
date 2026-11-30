@@ -73,11 +73,10 @@ data "aws_acm_certificate" "api" {
 }
 
 # Con dominio, TLS 1.2 como minimo; sin dominio (api_domain vacio) CloudFront no permite fijarlo.
-# Trivy AWS-0011: sin WAF por costo (~5 USD al mes mas reglas; costo cero). Lo cubren los topes de la API
-# (global y por ruta, 429) y AWS Shield Standard, que CloudFront trae sin costo (SCRUM-125).
-#trivy:ignore:AWS-0011
+# AWS WAF en el borde (waf.tf, SCRUM-131), ademas de los topes de la API y AWS Shield Standard.
 resource "aws_cloudfront_distribution" "main" { # nosemgrep: terraform.aws.security.aws-cloudfront-insecure-tls.aws-insecure-cloudfront-distribution-tls-version
   enabled         = true
+  web_acl_id      = aws_wafv2_web_acl.edge.arn
   comment         = "musubi-api + imagenes"
   price_class     = "PriceClass_100"
   http_version    = "http2and3"

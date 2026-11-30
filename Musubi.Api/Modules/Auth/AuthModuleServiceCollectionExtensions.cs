@@ -43,7 +43,9 @@ internal static class AuthModuleServiceCollectionExtensions
         services.AddSingleton<SessionIssuer>();
         services.AddSingleton<VerificationCodeService>();
         services.AddSingleton<RegistrationService>();
+        services.AddSingleton<LoginThrottle>();
         services.AddSingleton<LoginService>();
+        services.AddSingleton<TwoStepSettingsService>();
         services.AddSingleton<PasswordRecoveryService>();
         services.AddSingleton<AccountDeletionService>();
         services.AddSingleton<IAccountDataEraser, SessionRevocationEraser>();

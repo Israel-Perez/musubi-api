@@ -17,6 +17,7 @@ internal sealed class PasswordRecoveryService(
     VerificationCodeService codes,
     PasswordHashing passwords,
     IAccessTokenRevocations revocations,
+    LoginThrottle throttle,
     TimeProvider time)
 {
     /// <summary>Envia el codigo si la cuenta existe, esta activa y paso la espera; responde igual en todos los casos.</summary>
@@ -72,6 +73,8 @@ internal sealed class PasswordRecoveryService(
         // Quien tuviera la contrasena vieja (o una sesion robada) queda fuera.
         await tokens.RevokeAllForUserAsync(user.Id, now, cancellationToken).ConfigureAwait(false);
         await revocations.RevokeUserAsync(user.Id, cancellationToken).ConfigureAwait(false);
+        // SCRUM-131: con la contrasena nueva ya puede entrar, aunque el correo estuviera bloqueado por intentos.
+        await throttle.ResetAsync(user.EmailNormalized, cancellationToken).ConfigureAwait(false);
         return Result<bool>.Ok(true);
     }
 }

@@ -167,6 +167,26 @@ public abstract class AuthRepositoryContract
     }
 
     [Fact]
+    public async Task Users_SetTwoStep_TurnsItOnAndOff_AndOtherChangesKeepIt()
+    {
+        var user = await NewUserAsync();
+        await Users.TryInsertAsync(user, Ct);
+        Assert.False((await Users.FindByIdAsync(user.Id, Ct))?.TwoStepEnabled);
+
+        Assert.True(await Users.SetTwoStepAsync(user.Id, enabled: true, Now.AddDays(1), Ct));
+        Assert.False(await Users.SetTwoStepAsync(AuthIds.New(), enabled: true, Now, Ct));
+        // Cambiar la contrasena no lo apaga.
+        await Users.UpdatePasswordHashAsync(user.Id, "AQAAAAIAAYagAAAAEHashNuevoNoReal==", Now.AddDays(2), Ct);
+
+        var stored = await Users.FindByIdAsync(user.Id, Ct);
+        Assert.True(stored?.TwoStepEnabled);
+        Assert.Equal(user.FullName, stored?.FullName);
+
+        Assert.True(await Users.SetTwoStepAsync(user.Id, enabled: false, Now.AddDays(3), Ct));
+        Assert.False((await Users.FindByIdAsync(user.Id, Ct))?.TwoStepEnabled);
+    }
+
+    [Fact]
     public async Task Users_Delete_RemovesTheUser()
     {
         var user = await NewUserAsync();
@@ -186,6 +206,29 @@ public abstract class AuthRepositoryContract
         Assert.NotNull(await Codes.FindActiveAsync(userId, VerificationPurposes.EmailVerification, Now, Ct));
         Assert.Null(await Codes.FindActiveAsync(userId, VerificationPurposes.EmailVerification, Now.AddMinutes(10), Ct));
         Assert.Null(await Codes.FindActiveAsync(userId, VerificationPurposes.PasswordReset, Now, Ct));
+    }
+
+    [Fact]
+    public async Task Codes_LoginTwoStep_LivesApartFromTheOtherPurposes()
+    {
+        var userId = AuthIds.New();
+        await Codes.UpsertAsync(NewCode(userId, new string('a', 64), Now.AddMinutes(10)), Ct);
+        var login = NewCode(userId, new string('c', 64), Now.AddMinutes(10));
+        await Codes.UpsertAsync(
+            new VerificationCodeDocument
+            {
+                Id = login.Id,
+                UserId = userId,
+                Purpose = VerificationPurposes.LoginTwoStep,
+                CodeHash = login.CodeHash,
+                LastSentAt = login.LastSentAt,
+                ExpiresAt = login.ExpiresAt,
+                CreatedAt = login.CreatedAt,
+            },
+            Ct);
+
+        Assert.Equal(new string('c', 64), (await Codes.FindActiveAsync(userId, VerificationPurposes.LoginTwoStep, Now, Ct))?.CodeHash);
+        Assert.Equal(new string('a', 64), (await Codes.FindActiveAsync(userId, VerificationPurposes.EmailVerification, Now, Ct))?.CodeHash);
     }
 
     [Fact]

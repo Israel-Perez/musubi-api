@@ -126,6 +126,7 @@ aws acm describe-certificate --region us-east-1 --certificate-arn <arn> --query 
 | IPv4 públicas (2 instancias + ALB) | ~15 |
 | 2 discos gp3 de 10 GB | ~2 |
 | CloudFront, S3, CloudWatch, Parameter Store, ECR | ~0–1 (capas gratuitas) |
-| **Total** | **~50** |
+| AWS WAF en CloudFront (web ACL + 4 reglas + 0.60 USD por millón de peticiones; SCRUM-131) | ~9 |
+| **Total** | **~59** |
 
 Con 100 USD de créditos conviene encenderlo solo en las ventanas de prueba y evaluación, y apagarlo con `infra-down`. Al volver a crear la infraestructura cambia la URL de CloudFront: hay que actualizar el CNAME de `api` en Cloudflare (sección "Dominio").

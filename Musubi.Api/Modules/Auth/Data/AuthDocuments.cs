@@ -101,6 +101,9 @@ internal sealed class UserDocument
     /// <summary>Roles (tope 3): <c>student</c>, <c>admin</c>.</summary>
     public IReadOnlyList<string> Roles { get; init; } = [UserRoles.Student];
 
+    /// <summary>SCRUM-131: verificacion en dos pasos (codigo al correo despues de la contrasena). Opcional.</summary>
+    public bool TwoStepEnabled { get; init; }
+
     /// <summary>Version del documento (R4).</summary>
     public int SchemaVersion { get; init; } = 1;
 
@@ -189,6 +192,9 @@ internal static class VerificationPurposes
 
     /// <summary>Recuperar la contrasena ("Olvidaste tu contrasena" de la maqueta).</summary>
     public const string PasswordReset = "passwordReset";
+
+    /// <summary>Segundo paso del inicio de sesion (SCRUM-131).</summary>
+    public const string LoginTwoStep = "loginTwoStep";
 }
 
 /// <summary>Refresh token de una sesion (solo su hash). La familia detecta la reutilizacion de un token robado.</summary>

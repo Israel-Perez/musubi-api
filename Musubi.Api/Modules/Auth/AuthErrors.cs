@@ -66,6 +66,13 @@ internal static class AuthErrors
         StatusCodes.Status409Conflict,
         $"Todavía no puedes eliminar tu cuenta: tienes {Join(pending)}. Primero termina o cancela lo que está en curso y vuelve a intentarlo.");
 
+    /// <summary>
+    /// SCRUM-131: 5 contrasenas equivocadas seguidas para ese correo. Sale igual exista o no la cuenta; dura 15 minutos
+    /// o hasta recuperar la contrasena.
+    /// </summary>
+    public static readonly ApiError LoginLocked = new(
+        "auth.login_locked", StatusCodes.Status429TooManyRequests, "Por seguridad bloqueamos el inicio de sesión de este correo durante 15 minutos por demasiados intentos. Si olvidaste tu contraseña, recupérala.");
+
     /// <summary>Reenvio antes del tiempo de espera (HU-03).</summary>
     public static readonly ApiError ResendTooSoon = new(
         "auth.resend_too_soon", StatusCodes.Status429TooManyRequests, "Espera un momento antes de pedir otro código.");
