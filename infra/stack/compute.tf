@@ -25,7 +25,7 @@ resource "aws_lb" "api" { # nosemgrep: terraform.aws.security.aws-elb-access-log
   name                       = "musubi-api"
   load_balancer_type         = "application"
   internal                   = false
-  security_groups            = [aws_security_group.alb.id]
+  security_groups            = concat([aws_security_group.alb.id], aws_security_group.alb_https[*].id)
   subnets                    = aws_subnet.public[*].id
   drop_invalid_header_fields = true
   idle_timeout               = 60
