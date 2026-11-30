@@ -4,6 +4,7 @@
 
 - CloudFront → `origin.musubiapp.com.mx` (CNAME al ALB en Cloudflare, DNS only) por HTTPS: listener 443 con `ELBSecurityPolicy-TLS13-1-2-2021-06` y certificado ACM EC P-256 propio; el ALB sigue exigiendo `X-Origin-Verify`.
 - **Por qué en dos fases:** CloudFront tarda minutos en propagar; si el listener HTTP desaparece en el mismo apply, los puntos de borde con la configuración anterior pierden el origen. La fase 2 quita el listener HTTP y el puerto 80.
+- **Error de la `0.3.8`:** `RulesPerSecurityGroupLimitExceeded`. Una lista administrada cuenta su `MaxEntries` (~55 la de CloudFront) contra el tope de 60 reglas por grupo: no se puede referenciar dos veces en el mismo grupo. El 443 va en `musubi-alb-https` (infra `0.3.9`). El listener HTTPS y su regla sí se crearon; CloudFront siguió en HTTP y la API no se cayó.
 - **Errores a evitar:** si se recrea la infraestructura, el ALB cambia de nombre: actualiza el CNAME de `origin` con la salida `alb_dns_name` enseguida.
 
 ## Lote 1.0.0+17 (30-Nov-2026)
