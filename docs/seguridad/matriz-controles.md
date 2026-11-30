@@ -76,12 +76,12 @@
 
 ## 8. Riesgos aceptados de la infraestructura
 
-SonarCloud y Trivy marcan estos puntos de `infra/stack`. Son decisiones de costo cero, y cada una tiene una mitigación. El análisis de SonarCloud los excluye por regla y archivo (`sonar.issue.ignore.multicriteria` del job `sonarcloud`), igual que los `#trivy:ignore` en el código:
+SonarCloud y Trivy marcan estos puntos de `infra/`. Son decisiones de costo cero, y cada una tiene una mitigación. El análisis de SonarCloud los excluye por regla y archivo (`sonar.issue.ignore.multicriteria` del job `sonarcloud`), igual que los `#trivy:ignore` en el código:
 
 | Hallazgo | Por qué se acepta | Mitigación |
 |---|---|---|
 | Instancias con IP pública (`terraform:S6329`, Trivy AWS-0104) | Un NAT Gateway cuesta ~32 USD al mes y Atlas y Redis Cloud no tienen IP fija | El grupo de seguridad solo acepta tráfico del balanceador (puerto 8080); no hay SSH abierto |
-| Sin logs de acceso del ALB, CloudFront y el bucket de imágenes (`terraform:S6258`, AWS-0053) | Otro bucket y su almacenamiento | La API registra cada petición en CloudWatch (método, ruta, código, duración y `traceId`) y el WAF guarda métricas por regla |
+| Sin logs de acceso del ALB, CloudFront, el bucket de imágenes y el de respaldos (`terraform:S6258`, AWS-0053, AWS-0089) | Otro bucket y su almacenamiento | La API registra cada petición en CloudWatch (método, ruta, código, duración y `traceId`) y el WAF guarda métricas por regla |
 | SNS sin llave KMS propia (`terraform:S6327`) | Las alarmas de CloudWatch no pueden publicar en un tema cifrado con la llave administrada de AWS; una propia cuesta ~1 USD al mes | El tema solo manda el nombre de la alarma a un correo del equipo; no lleva datos de personas |
 
 ## 9. Fuera de alcance (lo que un banco real además tendría)
