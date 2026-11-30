@@ -68,8 +68,7 @@ Hoy:
 ## Límites
 - **`NOTE (02-06)`:**
   - métricas propias con Embedded Metric Format (registros y publicaciones);
-  - ZAP baseline contra la API desplegada;
-  - SonarCloud. Requiere el secreto `SONAR_TOKEN` y la organización.
+  - ZAP baseline contra la API desplegada (el DAST corre en el CI contra la API levantada en el job, SCRUM-123).
 - **El gasto** ya lo vigila el presupuesto de `infra/bootstrap` (02-05).
 
 ## Aprobación y Control de Cambios
@@ -78,4 +77,4 @@ Hoy:
 - **Fecha:** 29-Oct-2026 (borrador) · 03-Nov-2026 (implementación)
 - **Detalle:**
   - logs, alarmas, dashboard y Trivy (SCRUM-93);
-  - EMF, ZAP y SonarCloud quedan pendientes.
+  - ZAP en el CI (SCRUM-123) y SonarCloud (SCRUM-131, job `sonarcloud`) hechos; EMF y ZAP contra la API desplegada quedan pendientes.

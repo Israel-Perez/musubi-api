@@ -1,5 +1,10 @@
 # Memoria del proyecto — musubi-api
 
+## SonarCloud (30-Nov-2026, SCRUM-131)
+
+- Job `sonarcloud` en `ci-pr.yml`: `dotnet-sonarscanner` 12.0.0 (begin → build → Unit, Integration, Security y Contract con `--coverlet --coverlet-output-format opencover` → end). Organización `israel-perez`; la clave del proyecto lleva mayúsculas: `Israel-Perez_musubi-api`.
+- **Errores a evitar:** el token va en **Secrets**, nunca en Variables (se ven en texto plano). Con "Automatic Analysis" encendido en SonarCloud, el análisis del CI falla.
+
 ## TLS de punta a punta (30-Nov-2026, SCRUM-131, infra `0.3.8`)
 
 - CloudFront → `origin.musubiapp.com.mx` (CNAME al ALB en Cloudflare, DNS only) por HTTPS: listener 443 con `ELBSecurityPolicy-TLS13-1-2-2021-06` y certificado ACM EC P-256 propio; el ALB sigue exigiendo `X-Origin-Verify`.

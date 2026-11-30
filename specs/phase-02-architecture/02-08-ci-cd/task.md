@@ -14,5 +14,5 @@
 - **Pendiente del usuario:** la aprobación extra en PR de Copilot sin atribuir se activa desde la interfaz.
 
 ## Pendientes
-- `NOTE (02-06)`: SonarCloud, Trivy y ZAP.
+- SonarCloud, Trivy y ZAP: hechos en `02-06` (Trivy en `infra-up` y en el job `terraform`, ZAP en `dast.yml`, SonarCloud en el job `sonarcloud`).
 - SCRUM-94: pruebas de mutación y de rendimiento en el CI.

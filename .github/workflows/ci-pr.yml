@@ -126,6 +126,42 @@ jobs:
       - run: dotnet build Musubi.slnx -c Release --no-restore
       - run: dotnet test --project DatabaseTest/DatabaseTest.csproj -c Release --no-build
 
+  # SCRUM-131 (02-06): calidad y seguridad del codigo en SonarCloud (organizacion israel-perez), con la cobertura de
+  # Unit, Integration, Security y Contract (coverlet.MTP en OpenCover). Lo publica en sonarcloud.io; no bloquea el PR
+  # (el quality gate se revisa alla). El token es el secreto SONAR_TOKEN. En SonarCloud, "Automatic Analysis" va apagado.
+  sonarcloud:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # SonarCloud usa el historial para el codigo nuevo y los autores
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - run: dotnet tool install --global dotnet-sonarscanner --version 12.0.0
+      - name: Analisis (begin)
+        run: >-
+          dotnet sonarscanner begin
+          /k:"Israel-Perez_musubi-api"
+          /o:"israel-perez"
+          /d:sonar.host.url="https://sonarcloud.io"
+          /d:sonar.token="${SONAR_TOKEN}"
+          /d:sonar.cs.opencover.reportsPaths="coverage/**/coverage.opencover*.xml"
+          /d:sonar.coverage.exclusions="UnitTest/**,IntegrationTest/**,SecurityTest/**,ContractTest/**,DatabaseTest/**,PerformanceTest/**,MutationTest/**,TestShared/**"
+      - run: dotnet restore Musubi.slnx
+      - run: dotnet build Musubi.slnx -c Release --no-restore
+      - name: Pruebas con cobertura
+        run: |
+          for suite in UnitTest IntegrationTest SecurityTest ContractTest; do
+            dotnet test --project "$suite/$suite.csproj" -c Release --no-build               --coverlet --coverlet-output-format opencover --results-directory "coverage/$suite"
+          done
+      - name: Analisis (end)
+        run: dotnet sonarscanner end /d:sonar.token="${SONAR_TOKEN}"
+
   critic:
     runs-on: ubuntu-24.04
     timeout-minutes: 5

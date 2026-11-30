@@ -125,7 +125,7 @@ La tabla canónica de claves y su estado por fase vive en `specs/phase-01-founda
   - Escanea la API levantada en el job, en modo Production y en memoria, con y sin sesión (token de `scripts/dast/mint_token.py`).
   - Falla con riesgo Alto (`scripts/dast/zap_gate.py`); las excepciones van en `.zap/rules.tsv`.
 - gitleaks revisa el historial completo de Git (job `gitleaks`; las excepciones van en `.gitleaksignore`).
-- SonarCloud sigue pendiente (02-06).
+- SonarCloud (SCRUM-131, 02-06): job `sonarcloud` del CI con la cobertura de Unit, Integration, Security y Contract (`coverlet.MTP` en OpenCover); organización `israel-perez`, proyecto `Israel-Perez_musubi-api`. El token es el secreto `SONAR_TOKEN` y en SonarCloud el análisis automático va apagado. No bloquea el PR: el quality gate se revisa en sonarcloud.io.
 - Las llaves privadas (IA, Firebase Admin, cifrado de la CLABE) viven solo en el back, nunca en el front.
 
 ## 7. Testing

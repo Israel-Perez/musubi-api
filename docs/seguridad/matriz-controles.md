@@ -57,6 +57,7 @@
 | Control | Implementación | Evidencia |
 |---|---|---|
 | SAST | Semgrep (`--config=auto` + reglas propias) | job `semgrep` |
+| Calidad y seguridad del código | SonarCloud con cobertura (API: 4 suites; app: `flutter test --coverage`) | job `sonarcloud` de los dos repos |
 | DAST | OWASP ZAP con y sin sesión | `dast.yml` |
 | Dependencias | NuGetAudit, Trivy (SBOM CycloneDX), Dependabot con `cooldown` | `infra-up`, `release-play` |
 | IaC | Trivy `config` sobre `infra/` | job `terraform` |
@@ -77,4 +78,3 @@
 
 - Certificación PCI-DSS: Musubi no procesa tarjetas (pago en efectivo o transferencia SPEI entre personas, D-01).
 - Pentest externo y auditoría de terceros.
-- SonarCloud: pendiente que depende de una acción del equipo (`Memoria.md`, SCRUM-131).
