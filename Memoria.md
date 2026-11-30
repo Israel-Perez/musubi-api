@@ -1,5 +1,10 @@
 # Memoria del proyecto — musubi-api
 
+## HU-02 ampliada con SCRUM-131 (30-Nov-2026)
+
+- La auditoría v2 repetida encontró que `login/two-step` y GET/PUT `account/two-step` citaban HU-02 en `docs/endpoints.md` sin que la spec las describiera. Se agregó la sección "Ampliación SCRUM-131" (requisitos 8 a 10) a `spec.md`, `task.md` (T2) y `plan.md`, y las pruebas en `docs/trazabilidad.md`.
+- **Error a evitar:** una ruta nueva que se cuelga de una HU existente necesita su sección en esa spec en el mismo PR; `check_endpoints` solo verifica que la columna Spec no esté vacía.
+
 ## Trazas buscables (30-Nov-2026, SCRUM-131, infra `0.3.12`)
 
 - Verificado en producción con infra `0.3.11`: el colector ADOT arrancó sin errores y X-Ray recibió 12 trazas de 80 peticiones (servicio `musubi-api`). `musubi.request_id` llegaba como metadata, que X-Ray no busca: `indexed_attributes` del exportador `awsxray` lo vuelve anotación. Verificado con infra `0.3.12`: el `traceId` de un 404 real encuentra su traza.
