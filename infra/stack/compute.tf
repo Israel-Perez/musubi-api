@@ -148,6 +148,7 @@ resource "aws_launch_template" "api" {
     ssm_prefix   = var.ssm_prefix
     log_group    = aws_cloudwatch_log_group.api.name
     media_bucket = aws_s3_bucket.media.bucket
+    otel_image   = var.otel_collector_image
   }))
 
   tag_specifications {

@@ -77,4 +77,4 @@ Hoy:
 - **Fecha:** 29-Oct-2026 (borrador) · 03-Nov-2026 (implementación)
 - **Detalle:**
   - logs, alarmas, dashboard y Trivy (SCRUM-93);
-  - ZAP en el CI (SCRUM-123) y SonarCloud (SCRUM-131, job `sonarcloud`) hechos; EMF y ZAP contra la API desplegada quedan pendientes.
+  - ZAP en el CI (SCRUM-123), SonarCloud y trazas distribuidas con OpenTelemetry y X-Ray (SCRUM-131) hechos; EMF y ZAP contra la API desplegada quedan pendientes.
