@@ -7,7 +7,7 @@
 - **Estado:** ✅ Hecho en Terraform (`observability.tf`, infra `0.3.4`). Falta `infra-up` y confirmar el correo de SNS.
 
 ## T3 — Seguridad en el pipeline
-- **Estado:** 🚧 Trivy hecho; ZAP y SonarCloud pendientes (`NOTE (02-06)`).
+- **Estado:** ✅ Trivy (imagen e IaC), ZAP en el CI (`dast.yml`, SCRUM-123) y SonarCloud (job `sonarcloud` de `ci-pr.yml`, SCRUM-131).
 
 ## T4 — Métricas propias (EMF)
 - **Estado:** ⏳ Por hacer (`NOTE (02-06)`).
