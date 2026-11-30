@@ -22,8 +22,40 @@ docker pull "${image}"
 TOKEN=$(curl -s -X PUT "http://169.254.169.254/latest/api/token" -H "X-aws-ec2-metadata-token-ttl-seconds: 60")
 INSTANCE_ID=$(curl -s -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/instance-id)
 
-docker run -d --name musubi-api --restart always -p 8080:8080 \
+# Trazas (02-06, SCRUM-131): el colector de AWS (ADOT) recibe los spans de la API por OTLP en la red "musubi" y los
+# manda a X-Ray con el rol de la instancia. Si el colector no arranca, la API sigue igual (descarta lo que no envia).
+docker network create musubi >/dev/null 2>&1 || true
+cat > /etc/musubi/otel.yaml <<'OTEL'
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+processors:
+  batch: {}
+exporters:
+  awsxray:
+    region: ${region}
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [awsxray]
+OTEL
+chmod 644 /etc/musubi/otel.yaml
+docker run -d --name otel --restart always --network musubi --memory 128m \
+  -v /etc/musubi/otel.yaml:/etc/otel.yaml:ro \
+  --log-driver awslogs \
+  --log-opt awslogs-region="${region}" \
+  --log-opt awslogs-group="${log_group}" \
+  --log-opt awslogs-stream="$INSTANCE_ID-otel" \
+  "${otel_image}" --config=/etc/otel.yaml || echo "El colector de trazas no arranco; la API sigue sin trazas."
+
+docker run -d --name musubi-api --restart always -p 8080:8080 --network musubi \
   --env-file /etc/musubi/api.env \
+  -e Observability__Tracing__Enabled=true \
+  -e OTEL_EXPORTER_OTLP_ENDPOINT=http://otel:4317 \
   -e ASPNETCORE_ENVIRONMENT=Production \
   -e Proxy__TrustCloudFrontHeaders=true \
   -e Email__Region="${region}" \

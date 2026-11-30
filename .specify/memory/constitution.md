@@ -79,7 +79,8 @@
 | Imágenes | Amazon S3 (AWSSDK.S3) detrás de CloudFront; SkiaSharp (MIT) normaliza cada foto a WebP sin metadatos (HU-06, excepción de 00-01 del 27-Oct-2026) |
 | Moderación de contenido | Antes de guardar: Rekognition (AWS) para imágenes y léxico local para texto (el plan gratuito de AWS no incluye Comprehend; `Moderation:TextProvider=Aws` lo reactiva) — 02-07 |
 | Pruebas | xUnit v3 (Microsoft.Testing.Platform), WebApplicationFactory, coverlet; Testcontainers.MongoDb (`DatabaseTest`, job `database`) |
-| Calidad y seguridad | Analizadores .NET (AnalysisMode=All) + SonarAnalyzer.CSharp, NuGetAudit, Semgrep, critic-guardrails; SonarCloud, Trivy y OWASP ZAP en fases posteriores |
+| Calidad y seguridad | Analizadores .NET (AnalysisMode=All) + SonarAnalyzer.CSharp, NuGetAudit, Semgrep, critic-guardrails, SonarCloud, Trivy (imagen e IaC) y OWASP ZAP |
+| Observabilidad | Logs JSON en CloudWatch, métricas y alarmas (02-06); trazas con OpenTelemetry (Apache 2.0) hacia AWS X-Ray por el colector ADOT (SCRUM-131, excepción de 00-01 en `02-06/plan.md`) |
 | CI | GitHub Actions (actions fijadas por SHA) + Dependabot |
 
 Regla de excepción: ver `specs/phase-00-constitution/00-01-principles-stack/spec.md`. No se agrega ninguna librería sin evaluar su licencia, mantenimiento y seguridad.

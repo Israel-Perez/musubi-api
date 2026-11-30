@@ -60,6 +60,13 @@ data "aws_iam_policy_document" "api" {
     resources = ["*"] # nosemgrep: terraform.lang.security.iam.no-iam-resource-exposure.no-iam-resource-exposure
   }
 
+  # Trazas (02-06, SCRUM-131): el colector ADOT las manda a X-Ray. Estas acciones no admiten restringir el recurso.
+  statement {
+    sid       = "Trazas"
+    actions   = ["xray:PutTraceSegments", "xray:PutTelemetryRecords", "xray:GetSamplingRules", "xray:GetSamplingTargets"]
+    resources = ["*"] # nosemgrep: terraform.lang.security.iam.no-iam-resource-exposure.no-iam-resource-exposure
+  }
+
   statement {
     sid       = "Imagenes"
     actions   = ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"]

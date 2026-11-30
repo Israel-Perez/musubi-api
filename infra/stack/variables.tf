@@ -100,3 +100,9 @@ variable "origin_domain" {
     error_message = "CloudFront solo llega al balanceador por HTTPS: origin_domain es obligatorio."
   }
 }
+
+variable "otel_collector_image" {
+  description = "Imagen del colector de AWS (ADOT) que manda las trazas de la API a X-Ray (02-06, SCRUM-131)."
+  type        = string
+  default     = "public.ecr.aws/aws-observability/aws-otel-collector:v0.51.0"
+}

@@ -19,6 +19,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddMusubiLocalConfiguration();
 builder.AddMusubiObservability();
+builder.AddMusubiTracing();
 builder.Services.AddMusubiPlatform(builder.Configuration);
 builder.Services.AddAuthModule();
 builder.Services.AddListingsModule();

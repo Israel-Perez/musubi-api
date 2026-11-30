@@ -145,7 +145,7 @@ La tabla canónica de claves y su estado por fase vive en `specs/phase-01-founda
   - instancias sanas;
   - latencia p95.
 - Dashboard `musubi-api` en CloudWatch.
-- Pendiente (02-06): trazas distribuidas.
+- Trazas (02-06, SCRUM-131): OpenTelemetry en la API (`Platform/Observability/Tracing.cs`), 10 % de las peticiones sin `/health`, exportadas por OTLP al colector ADOT de cada instancia y de ahí a AWS X-Ray. El `traceId` del `problem+json` va en la etiqueta `musubi.request_id`. Apagadas en local y en las pruebas (`Observability:Tracing:Enabled`).
 
 ## 9. Despliegue y operación
 

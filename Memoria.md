@@ -1,5 +1,10 @@
 # Memoria del proyecto — musubi-api
 
+## Trazas distribuidas (30-Nov-2026, SCRUM-131, API `0.5.0-alpha.54`, infra `0.3.11`)
+
+- OpenTelemetry 1.21.0 (`AddMusubiTracing`): `MusubiSampler` lee `Observability:Tracing` en cada decisión (las pruebas la cambian después del registro) y usa `TraceIdRatioBasedSampler` (10 %). OTLP a `OTEL_EXPORTER_OTLP_ENDPOINT`; en la nube, el contenedor `otel` (ADOT `v0.51.0`, red `musubi`, tope de 128 MB) manda a X-Ray con el rol de la instancia (IMDSv2 con límite de saltos 2).
+- **Errores a evitar:** el `traceId` del `problem+json` es el `TraceIdentifier`, no el `TraceId` de la `Activity`: por eso va en la etiqueta `musubi.request_id`. En el `user-data`, si el colector falla, `|| echo` evita que `set -e` deje la instancia sin API. Los heredocs de Bash en Git Bash pierden la barra invertida al final de línea: los scripts de edición van en archivos.
+
 ## Respaldos de la base (30-Nov-2026, SCRUM-131, RNF-16)
 
 - Workflow `backup-db` (diario 09:00 UTC y a mano): Terraform de `infra/backups` (bucket `musubi-backups-<cuenta>`, estado `backups/terraform.tfstate`), `mongodump` de Atlas, **prueba de restauración** en un `mongo:8.0.34` temporal (falla si `_meta.version` < `ExpectedVersion` o hay menos de 10 colecciones) y `aws s3 cp` con SSE.
