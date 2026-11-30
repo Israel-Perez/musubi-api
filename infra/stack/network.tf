@@ -72,6 +72,16 @@ resource "aws_vpc_security_group_ingress_rule" "alb_from_cloudfront" {
   prefix_list_id    = data.aws_ec2_managed_prefix_list.cloudfront.id
 }
 
+resource "aws_vpc_security_group_ingress_rule" "alb_https_from_cloudfront" {
+  count             = var.origin_domain == "" ? 0 : 1
+  security_group_id = aws_security_group.alb.id
+  description       = "CloudFront (origin-facing) por HTTPS"
+  ip_protocol       = "tcp"
+  from_port         = 443
+  to_port           = 443
+  prefix_list_id    = data.aws_ec2_managed_prefix_list.cloudfront.id
+}
+
 resource "aws_vpc_security_group_egress_rule" "alb_to_api" {
   security_group_id            = aws_security_group.alb.id
   description                  = "Hacia la API"

@@ -75,8 +75,11 @@ data "aws_acm_certificate" "api" {
 # Con dominio, TLS 1.2 como minimo; sin dominio (api_domain vacio) CloudFront no permite fijarlo.
 # AWS WAF en el borde (waf.tf, SCRUM-131), ademas de los topes de la API y AWS Shield Standard.
 resource "aws_cloudfront_distribution" "main" { # nosemgrep: terraform.aws.security.aws-cloudfront-insecure-tls.aws-insecure-cloudfront-distribution-tls-version
-  enabled         = true
-  web_acl_id      = aws_wafv2_web_acl.edge.arn
+  enabled    = true
+  web_acl_id = aws_wafv2_web_acl.edge.arn
+
+  # CloudFront pasa a HTTPS solo cuando el listener y el puerto 443 ya existen en el balanceador.
+  depends_on      = [aws_lb_listener_rule.from_cloudfront_https, aws_vpc_security_group_ingress_rule.alb_https_from_cloudfront]
   comment         = "musubi-api + imagenes"
   price_class     = "PriceClass_100"
   http_version    = "http2and3"
@@ -85,12 +88,12 @@ resource "aws_cloudfront_distribution" "main" { # nosemgrep: terraform.aws.secur
 
   origin {
     origin_id   = "api"
-    domain_name = aws_lb.api.dns_name
+    domain_name = var.origin_domain == "" ? aws_lb.api.dns_name : var.origin_domain
 
     custom_origin_config {
       http_port              = 80
       https_port             = 443
-      origin_protocol_policy = "http-only" # El ALB solo acepta a CloudFront (X-Origin-Verify). NOTE (02-06): HTTPS hasta el ALB.
+      origin_protocol_policy = var.origin_domain == "" ? "http-only" : "https-only" # SCRUM-131: TLS hasta el ALB; ademas, X-Origin-Verify.
       origin_ssl_protocols   = ["TLSv1.2"]
     }
 

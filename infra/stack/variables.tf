@@ -89,3 +89,9 @@ variable "waf_rate_limit_per_5min" {
   type        = number
   default     = 15000
 }
+
+variable "origin_domain" {
+  description = "Dominio del balanceador para CloudFront (SCRUM-131: TLS de punta a punta). Su certificado ACM (EC P-256, validado por DNS) debe estar emitido y el CNAME hacia el ALB creado en Cloudflare antes del apply; vacio = CloudFront llega por HTTP."
+  type        = string
+  default     = "origin.musubiapp.com.mx"
+}

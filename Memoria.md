@@ -1,5 +1,11 @@
 # Memoria del proyecto — musubi-api
 
+## TLS de punta a punta (30-Nov-2026, SCRUM-131, infra `0.3.8`)
+
+- CloudFront → `origin.musubiapp.com.mx` (CNAME al ALB en Cloudflare, DNS only) por HTTPS: listener 443 con `ELBSecurityPolicy-TLS13-1-2-2021-06` y certificado ACM EC P-256 propio; el ALB sigue exigiendo `X-Origin-Verify`.
+- **Por qué en dos fases:** CloudFront tarda minutos en propagar; si el listener HTTP desaparece en el mismo apply, los puntos de borde con la configuración anterior pierden el origen. La fase 2 quita el listener HTTP y el puerto 80.
+- **Errores a evitar:** si se recrea la infraestructura, el ALB cambia de nombre: actualiza el CNAME de `origin` con la salida `alb_dns_name` enseguida.
+
 ## Lote 1.0.0+17 (30-Nov-2026)
 
 - Fila de la matriz (sección compartida) para la app `1.0.0+17` en la prueba cerrada, con la API `0.5.0-alpha.53` (SCRUM-131). `infra-up` run 46350911943: `db/037`, el WAF y la imagen; bloqueo (`auth.login_locked` al 5.º intento) y WAF (XSS → 403) probados en producción.

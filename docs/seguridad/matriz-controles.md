@@ -48,6 +48,7 @@
 | Control | Implementación | Evidencia |
 |---|---|---|
 | Topes por persona, IP y ruta | 300/min con sesión, 600/min por IP, más `/auth`, fotos, chat, reportes e IA | `SecurityTest/Auth/RateLimitTests.cs` |
+| TLS de punta a punta | CloudFront → balanceador por HTTPS (`origin.musubiapp.com.mx`, TLS 1.2/1.3, certificado ACM) y cabecera secreta | `infra/stack/compute.tf` (`aws_lb_listener.https`) |
 | WAF en el borde | AWS WAF: tope por IP, reputación de IPs, reglas comunes de OWASP y entradas maliciosas | `infra/stack/waf.tf` |
 | DDoS | AWS Shield Standard (CloudFront) + Auto Scaling 2→4 | `infra/stack/compute.tf` |
 
@@ -76,4 +77,4 @@
 
 - Certificación PCI-DSS: Musubi no procesa tarjetas (pago en efectivo o transferencia SPEI entre personas, D-01).
 - Pentest externo y auditoría de terceros.
-- TLS de CloudFront al balanceador (hoy el balanceador solo acepta a CloudFront por la cabecera secreta `X-Origin-Verify`) y SonarCloud: pendientes que dependen de acciones del equipo (`Memoria.md`, SCRUM-131).
+- SonarCloud: pendiente que depende de una acción del equipo (`Memoria.md`, SCRUM-131).
