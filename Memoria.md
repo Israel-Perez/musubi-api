@@ -1,5 +1,11 @@
 # Memoria del proyecto — musubi-api
 
+## L-01 (29-Nov-2026): Google Play para la evaluación
+
+- El docente es tester de la prueba cerrada: descarga la `1.0.0+16` desde Google Play el 02-Dic-2026. L-01 queda ✅.
+- El plazo para liberar a producción es el 04-Dic-2026 (SCRUM-124). Cuando Google habilite la pista, se pide el acceso y se promueve la versión vigente desde Play Console.
+- Con esto, el checklist de lineamientos queda completo (L-19 ✅ con el `.zip`).
+
 ## Lote 1.0.0+16 (30-Nov-2026)
 
 - Fila de la matriz (sección compartida) para la app `1.0.0+16` en la prueba cerrada, con la API `0.5.0-alpha.52` (SCRUM-130).

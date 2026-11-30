@@ -30,7 +30,7 @@ Estados: ✅ Cumplido · 🟡 Parcial · ⏳ Pendiente. "Dueño" es la spec o HU
 
 | ID | Lineamiento | Cómo se cumple en MUSUBI | Dueño | Estado |
 |---|---|---|---|---|
-| L-01 | Descarga desde Google Play | Prueba cerrada desde el 09-Nov-2026 (`0.11.0+13`, `docs/versionado.md`; ficha y "Seguridad de los datos" en `musubi-app/docs/play/README.md`). Falta pasar a producción antes del 02-Dic-2026 | app:02-02 | 🟡 |
+| L-01 | Descarga desde Google Play | Prueba cerrada desde el 09-Nov-2026; la versión vigente es la `1.0.0+16` (`docs/versionado.md`; ficha y "Seguridad de los datos" en `musubi-app/docs/play/README.md`). El docente es tester de la prueba cerrada y descarga la app desde Google Play para la evaluación del 02-Dic-2026. Producción: el plazo es el 04-Dic-2026, cuando Google habilite la pista (pidió 14 días más de prueba cerrada desde el 18-Nov, SCRUM-124) | app:02-02 · SCRUM-124 | ✅ |
 | L-02 | Evaluación con prompts | Specs SDD de cada HU y fase, `docs/trazabilidad.md` (HU ↔ spec ↔ prueba ↔ Jira, al día el 26-Nov-2026), este checklist y `AGENTS.md` en cada repo; 02-10 cerró las brechas de "Prompts para evaluar v1" | 00-02 · 02-10 | ✅ |
 | L-03 | Nube, BD, back, móvil y landing | `musubi-api` (AWS), MongoDB Atlas, `musubi-app` (Google Play) y `musubi-landing` (Cloudflare, `musubiapp.com.mx`) | 02-05 | ✅ |
 | L-04 | App igual a la maqueta, sin quitar funciones | Maqueta versionada en `musubi-app/docs/maqueta/` (60 pantallas); cada spec de HU cita sus pantallas y se compara con capturas (`tool/screenshots_test.dart`, 02-04). Lo que no está en la maqueta se agregó sin quitar nada. Pagos con tarjeta salió por D-01 (HU-43) | app:02-04 | ✅ |
