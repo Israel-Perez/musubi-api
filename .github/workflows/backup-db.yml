@@ -70,7 +70,8 @@ jobs:
           echo "::add-mask::$uri"
           mkdir -p "$RUNNER_TEMP/respaldo"
           # Sin --quiet: si falla, el motivo queda en el log (la URI y la contrasena van enmascaradas).
-          docker run --rm -v "$RUNNER_TEMP/respaldo:/out" "$MONGO_IMAGE" \
+          # Con el usuario del runner: el de la imagen no puede escribir en su carpeta ("permission denied").
+          docker run --rm --user "$(id -u):$(id -g)" -v "$RUNNER_TEMP/respaldo:/out" "$MONGO_IMAGE" \
             mongodump --uri "$uri" --archive=/out/musubi.archive.gz --gzip
           ls -l "$RUNNER_TEMP/respaldo"
 
