@@ -51,6 +51,7 @@
 | TLS de punta a punta | CloudFront → balanceador por HTTPS (`origin.musubiapp.com.mx`, TLS 1.2/1.3, certificado ACM) y cabecera secreta | `infra/stack/compute.tf` (`aws_lb_listener.https`) |
 | WAF en el borde | AWS WAF: tope por IP, reputación de IPs, reglas comunes de OWASP y entradas maliciosas | `infra/stack/waf.tf` |
 | DDoS | AWS Shield Standard (CloudFront) + Auto Scaling 2→4 | `infra/stack/compute.tf` |
+| Respaldos (RNF-16) | `mongodump` diario con restauración probada; S3 privado, cifrado y solo HTTPS, 30 días | `.github/workflows/backup-db.yml`, `infra/backups/main.tf` |
 
 ## 6. Cadena de suministro y DevSecOps
 

@@ -63,6 +63,27 @@ Get-ChildItem db/*.js | Sort-Object Name | ForEach-Object {
 - `MongoSchema.ExpectedVersion` (en `Musubi.Api/Platform/Data/`) debe ser igual al número del último script. Lo verifica `UnitTest/Data/SchemaVersionTests.cs`. Si la base tiene una versión menor, `/health/ready` responde Unhealthy y el balanceador no le manda tráfico a esa instancia.
 - `DatabaseTest` corre los scripts reales contra un MongoDB en contenedor (Testcontainers) antes de probar los repositorios.
 
+## Respaldos (RNF-16)
+
+Atlas M0 no incluye respaldos. El workflow **`backup-db`** (diario a las 03:00 del campus, o a mano desde Actions):
+
+1. crea o verifica el bucket `musubi-backups-<cuenta>` con Terraform (`infra/backups`): privado, cifrado, solo HTTPS, versionado; cada respaldo vence a los 30 días;
+2. hace `mongodump` de la base de producción (cadena de Parameter Store, enmascarada en el log);
+3. lo **restaura en un MongoDB temporal** y falla si el esquema no llega a `MongoSchema.ExpectedVersion`;
+4. lo sube como `mongo/AAAA-MM-DD.archive.gz`.
+
+El bucket tiene su propio estado de Terraform: `infra-down` no lo borra. Una cuenta eliminada (HU-46) puede seguir hasta 30 días en los respaldos y después desaparece.
+
+**Restaurar** (por ejemplo, en un MongoDB local o en un clúster nuevo):
+
+```powershell
+aws s3 ls s3://musubi-backups-<cuenta>/mongo/
+aws s3 cp s3://musubi-backups-<cuenta>/mongo/<AAAA-MM-DD>.archive.gz .
+mongorestore --uri "<cadena de destino>" --archive=<AAAA-MM-DD>.archive.gz --gzip --drop
+```
+
+`--drop` reemplaza las colecciones que ya existan. Después de restaurar, corre los scripts de `db/` (son idempotentes) por si el respaldo es de un esquema anterior.
+
 ## Dar o quitar el rol de administrador (HU-39)
 
 El rol `admin` abre "Administración" en la app (reportes y cuentas). Se da de dos formas:

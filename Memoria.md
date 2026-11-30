@@ -1,5 +1,11 @@
 # Memoria del proyecto — musubi-api
 
+## Respaldos de la base (30-Nov-2026, SCRUM-131, RNF-16)
+
+- Workflow `backup-db` (diario 09:00 UTC y a mano): Terraform de `infra/backups` (bucket `musubi-backups-<cuenta>`, estado `backups/terraform.tfstate`), `mongodump` de Atlas, **prueba de restauración** en un `mongo:8.0.34` temporal (falla si `_meta.version` < `ExpectedVersion` o hay menos de 10 colecciones) y `aws s3 cp` con SSE.
+- **Por qué raíz aparte y no `bootstrap`:** `bootstrap` se aplica a mano y pide el correo de alertas (no versionado); y en `stack` lo borraría `infra-down`.
+- **Errores a evitar:** `_meta` en mongosh se lee con `db.getCollection("_meta")`. `mongodump` no acepta `--db` junto con una `--uri` que ya trae la base.
+
 ## Hallazgos de SonarCloud (30-Nov-2026, SCRUM-131)
 
 - El primer análisis de la API dio seguridad **E** con 10 "vulnerabilidades", ninguna en el código de la API.

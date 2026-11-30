@@ -2,6 +2,7 @@
 
 | Carpeta | Qué crea | Cuándo se aplica |
 |---|---|---|
+| `backups/` | Bucket de los respaldos de la base (RNF-16): privado, cifrado, 30 días. Estado aparte (`backups/terraform.tfstate`): `infra-down` no lo borra | Lo aplica el workflow `backup-db` en cada corrida |
 | `bootstrap/` | ECR `musubi-api`, proveedor OIDC de GitHub, rol `musubi-github-deploy`, presupuesto con alertas | **Una vez**, desde la PC de un administrador |
 | `stack/` | Red (2 zonas), ALB, Auto Scaling Group (2 EC2 que crecen por CPU hasta 4, SCRUM-127), CloudFront, S3 de imágenes, IAM de las instancias, CloudWatch | Workflow `infra-up` (y `infra-down` para eliminar) |
 
