@@ -83,7 +83,8 @@ jobs:
           token=$(python3 scripts/dast/mint_token.py)
           echo "::add-mask::$token"
           cp .zap/rules.tsv zap/rules.tsv
-          chmod -R a+rwX zap
+          # ZAP corre con su usuario (uid 1000): el directorio es suyo, sin escritura para todos (SonarCloud S2612).
+          sudo chown -R 1000:1000 zap
           set +e
           # ZAP_AUTH_HEADER_VALUE: ZAP agrega el encabezado a cada peticion (Authorization por defecto).
           docker run --rm --network host -v "$GITHUB_WORKSPACE/zap:/zap/wrk:rw" \

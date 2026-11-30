@@ -129,6 +129,9 @@ jobs:
   # SCRUM-131 (02-06): calidad y seguridad del codigo en SonarCloud (organizacion israel-perez), con la cobertura de
   # Unit, Integration, Security y Contract (coverlet.MTP en OpenCover). Lo publica en sonarcloud.io; no bloquea el PR
   # (el quality gate se revisa alla). El token es el secreto SONAR_TOKEN. En SonarCloud, "Automatic Analysis" va apagado.
+  # Riesgos aceptados de IaC (multicriteria), los mismos de los trivy:ignore, con su motivo en
+  # docs/seguridad/matriz-controles.md (sec. 8): IP publica de las instancias (sin NAT Gateway: la entrada solo
+  # viene del ALB), logs de acceso del ALB, CloudFront y S3 (los de la API van a CloudWatch) y SNS con la llave de AWS.
   sonarcloud:
     needs: build
     runs-on: ubuntu-24.04
@@ -152,6 +155,13 @@ jobs:
           /d:sonar.token="${SONAR_TOKEN}"
           /d:sonar.cs.opencover.reportsPaths="coverage/**/coverage.opencover*.xml"
           /d:sonar.coverage.exclusions="UnitTest/**,IntegrationTest/**,SecurityTest/**,ContractTest/**,DatabaseTest/**,PerformanceTest/**,MutationTest/**,TestShared/**"
+          /d:sonar.issue.ignore.multicriteria="ip,logs,sns"
+          /d:sonar.issue.ignore.multicriteria.ip.ruleKey="terraform:S6329"
+          /d:sonar.issue.ignore.multicriteria.ip.resourceKey="infra/stack/compute.tf"
+          /d:sonar.issue.ignore.multicriteria.logs.ruleKey="terraform:S6258"
+          /d:sonar.issue.ignore.multicriteria.logs.resourceKey="infra/stack/**"
+          /d:sonar.issue.ignore.multicriteria.sns.ruleKey="terraform:S6327"
+          /d:sonar.issue.ignore.multicriteria.sns.resourceKey="infra/stack/observability.tf"
       - run: dotnet restore Musubi.slnx
       - run: dotnet build Musubi.slnx -c Release --no-restore
       - name: Pruebas con cobertura
@@ -195,7 +205,7 @@ jobs:
           GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
         run: |
           cd "$RUNNER_TEMP"
-          curl -sSfL -o gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL --proto "=https" --tlsv1.2 -o gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
           echo "${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum -c -
           tar -xzf gitleaks.tar.gz gitleaks
           cd "$GITHUB_WORKSPACE"
@@ -209,7 +219,8 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - run: pip install semgrep==1.181.0
+      # Solo wheels (SonarCloud S8541): pip no ejecuta scripts de instalacion de un sdist.
+      - run: pip install --only-binary ":all:" semgrep==1.181.0
       - run: semgrep scan --config=auto --config=.semgrep/semgrep.yaml --error
 
   docker-build:

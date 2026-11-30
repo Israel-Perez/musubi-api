@@ -1,5 +1,12 @@
 # Memoria del proyecto — musubi-api
 
+## Hallazgos de SonarCloud (30-Nov-2026, SCRUM-131)
+
+- El primer análisis de la API dio seguridad **E** con 10 "vulnerabilidades", ninguna en el código de la API.
+- **Arreglados:** `curl` de gitleaks con `--proto =https --tlsv1.2` (S6506); `pip install --only-binary ":all:"` para semgrep (S8541; todas sus dependencias tienen wheel); el directorio de ZAP con `chown 1000` en vez de `chmod a+rwX` (S2612); `zap_gate.py` solo acepta rutas dentro del espacio de trabajo o el resumen del job (S8707).
+- **Aceptados** con su motivo en la matriz de controles, sección 8: IP pública de las instancias, logs de acceso del ALB, CloudFront y S3, y SNS sin KMS. Se excluyen con `sonar.issue.ignore.multicriteria`, los mismos de `#trivy:ignore`.
+- **Errores a evitar:** en YAML, `:all:` va entre comillas.
+
 ## SonarCloud (30-Nov-2026, SCRUM-131)
 
 - Job `sonarcloud` en `ci-pr.yml`: `dotnet-sonarscanner` 12.0.0 (begin → build → Unit, Integration, Security y Contract con `--coverlet --coverlet-output-format opencover` → end). Organización `israel-perez`; la clave del proyecto lleva mayúsculas: `Israel-Perez_musubi-api`.

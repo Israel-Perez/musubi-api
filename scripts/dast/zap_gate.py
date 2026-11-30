@@ -8,13 +8,25 @@ Las excepciones revisadas van en .zap/rules.tsv (IGNORE con su motivo), nunca aq
 """
 
 import json
+import os
 import sys
+from pathlib import Path
 
 RISK = {"3": "Alto", "2": "Medio", "1": "Bajo", "0": "Informativo"}
 
 
+def inside_workspace(raw: str) -> Path:
+    """La ruta solo puede estar dentro del directorio de trabajo o ser el resumen del job: nada de ../ (S8707)."""
+    path = Path(raw).resolve()
+    workspace = Path.cwd().resolve()
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if path.is_relative_to(workspace) or (summary and path == Path(summary).resolve()):
+        return path
+    raise SystemExit(f"dast: ruta fuera del espacio de trabajo: {raw}")
+
+
 def main() -> int:
-    report = json.load(open(sys.argv[1], encoding="utf-8"))
+    report = json.loads(inside_workspace(sys.argv[1]).read_text(encoding="utf-8"))
     alerts = [a for site in report.get("site", []) for a in site.get("alerts", [])]
     rows = sorted(alerts, key=lambda a: (-int(a.get("riskcode", "0")), a.get("name", "")))
     lines = [
@@ -30,7 +42,7 @@ def main() -> int:
     summary = "\n".join(lines) + "\n"
     print(summary)
     if len(sys.argv) > 2:
-        with open(sys.argv[2], "a", encoding="utf-8") as out:
+        with inside_workspace(sys.argv[2]).open("a", encoding="utf-8") as out:
             out.write(summary)
     high = [a for a in alerts if a.get("riskcode") == "3"]
     if high:
