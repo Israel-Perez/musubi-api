@@ -1,5 +1,14 @@
 # Memoria del proyecto — musubi-api
 
+## SCRUM-131 (30-Nov-2026): seguridad de nivel fintech
+
+- **Para qué:** la auditoría v2 dejaba en amarillo "¿nivel fintech?". Se agregan los controles que faltaban y que se pueden demostrar con pruebas: bloqueo por intentos, verificación en dos pasos, WAF y la matriz de controles (`docs/seguridad/matriz-controles.md`). En la app: pinning de certificados y aviso de root.
+- **Bloqueo (API `0.5.0-alpha.53`):** `LoginThrottle` cuenta las contraseñas equivocadas por correo en Redis (llave `auth:login-failures:` + SHA-256 del correo). Con 5, `429 auth.login_locked` durante 15 minutos desde el último intento, aunque la contraseña sea la correcta. Igual para un correo sin cuenta (no revela cuáles existen) y desde cualquier IP. La contraseña correcta borra el conteo y recuperar la contraseña (HU-56) quita el bloqueo. Si Redis falla, no bloquea (RNF-15).
+- **Dos pasos:** opcional (`users.twoStepEnabled`, `db/037`). Con la contraseña correcta, `POST /auth/login` responde `202 TwoStepChallengeResponse` y manda un código `loginTwoStep` (6 dígitos, 10 minutos, 5 intentos, uno por minuto); `POST /auth/login/two-step` abre la sesión. Sin un código pendiente responde `auth.invalid_code` (no revela si la cuenta la usa). `GET`/`PUT /account/two-step` la ven y la cambian con la contraseña.
+- **WAF (infra `0.3.7`):** `infra/stack/waf.tf` con `web_acl_id` en la distribución. Tope por IP de 15 000 peticiones en 5 minutos: en la universidad muchos teléfonos salen por la misma IP. ~9 USD/mes de los créditos.
+- **Errores a evitar:** el waiver del critic para una contraseña en un DTO es `critic-allow: input-credential (HU-NN)` con una HU, no con la clave de Jira. En SecurityTest, `ProductionApiFactory` comparte el rate limit de `/auth` (3 por IP) entre las pruebas de la clase: para varias peticiones usa `AuthRoutesApiFactory` con `CloudFront-Viewer-Address` distinto por petición.
+- **Pendientes del usuario:** TLS de CloudFront al ALB (certificado de ACM para el origen y DNS en Cloudflare) y SonarCloud (`SONAR_TOKEN`).
+
 ## L-01 (29-Nov-2026): Google Play para la evaluación
 
 - El docente es tester de la prueba cerrada: descarga la `1.0.0+16` desde Google Play el 02-Dic-2026. L-01 queda ✅.

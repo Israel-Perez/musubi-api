@@ -28,16 +28,39 @@ public sealed class SessionController : ControllerBase
 
     private string userAgent => Request.Headers.UserAgent.ToString();
 
-    /// <summary>Inicia sesion con correo y contrasena (HU-02).</summary>
+    /// <summary>Inicia sesion con correo y contrasena (HU-02); con dos pasos, 202 y el codigo al correo (SCRUM-131).</summary>
     /// <param name="request">Correo y contrasena.</param>
     /// <param name="cancellationToken">Cancelacion.</param>
-    /// <returns>La sesion.</returns>
+    /// <returns>La sesion, o el aviso del segundo paso.</returns>
     [HttpPost("login")]
     [ProducesResponseType<SessionResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<TwoStepChallengeResponse>(StatusCodes.Status202Accepted)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<IActionResult> Login(LoginRequest request, CancellationToken cancellationToken) =>
-        this.Respond(await login.LoginAsync(request, userAgent, cancellationToken).ConfigureAwait(false), StatusCodes.Status200OK);
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> Login(LoginRequest request, CancellationToken cancellationToken)
+    {
+        var result = await login.LoginAsync(request, userAgent, cancellationToken).ConfigureAwait(false);
+        if (result.Error is { } error)
+        {
+            return this.Problem(error);
+        }
+
+        return result.Value?.Challenge is { } challenge
+            ? StatusCode(StatusCodes.Status202Accepted, challenge)
+            : Ok(result.Value?.Session);
+    }
+
+    /// <summary>Segundo paso del inicio de sesion con el codigo del correo (SCRUM-131).</summary>
+    /// <param name="request">Correo y codigo.</param>
+    /// <param name="cancellationToken">Cancelacion.</param>
+    /// <returns>La sesion.</returns>
+    [HttpPost("login/two-step")]
+    [ProducesResponseType<SessionResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> LoginTwoStep(TwoStepLoginRequest request, CancellationToken cancellationToken) =>
+        this.Respond(await login.ConfirmTwoStepAsync(request, userAgent, cancellationToken).ConfigureAwait(false), StatusCodes.Status200OK);
 
     /// <summary>Renueva la sesion: rota el refresh token (02-03, L-16g).</summary>
     /// <param name="request">Refresh token.</param>

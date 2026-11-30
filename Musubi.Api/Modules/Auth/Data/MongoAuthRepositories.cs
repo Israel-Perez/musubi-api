@@ -91,6 +91,16 @@ internal sealed class MongoUserRepository(IMongoDatabase database) : IUserReposi
     }
 
     /// <inheritdoc />
+    public async Task<bool> SetTwoStepAsync(string id, bool enabled, DateTime updatedAt, CancellationToken cancellationToken)
+    {
+        var result = await users.UpdateOneAsync(
+            u => u.Id == id,
+            Builders<UserDocument>.Update.Set(u => u.TwoStepEnabled, enabled).Set(u => u.UpdatedAt, updatedAt),
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+        return result.MatchedCount == 1;
+    }
+
+    /// <inheritdoc />
     public async Task<bool> DeleteAsync(string id, CancellationToken cancellationToken)
     {
         var result = await users.DeleteOneAsync(u => u.Id == id, cancellationToken).ConfigureAwait(false);

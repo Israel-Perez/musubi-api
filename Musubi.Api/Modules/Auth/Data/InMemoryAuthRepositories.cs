@@ -62,6 +62,7 @@ internal sealed class InMemoryUserRepository : IUserRepository
         EmailVerifiedAt = user.EmailVerifiedAt,
         Consents = user.Consents,
         Roles = roles,
+        TwoStepEnabled = user.TwoStepEnabled,
         SchemaVersion = user.SchemaVersion,
         CreatedAt = user.CreatedAt,
         UpdatedAt = updatedAt,
@@ -140,6 +141,7 @@ internal sealed class InMemoryUserRepository : IUserRepository
                 EmailVerifiedAt = verifiedAt,
                 Consents = user.Consents,
                 Roles = user.Roles,
+                TwoStepEnabled = user.TwoStepEnabled,
                 SchemaVersion = user.SchemaVersion,
                 CreatedAt = user.CreatedAt,
                 UpdatedAt = verifiedAt,
@@ -170,6 +172,38 @@ internal sealed class InMemoryUserRepository : IUserRepository
                 EmailVerifiedAt = user.EmailVerifiedAt,
                 Consents = user.Consents,
                 Roles = user.Roles,
+                TwoStepEnabled = user.TwoStepEnabled,
+                SchemaVersion = user.SchemaVersion,
+                CreatedAt = user.CreatedAt,
+                UpdatedAt = updatedAt,
+            };
+            return Task.FromResult(true);
+        }
+    }
+
+    /// <inheritdoc />
+    public Task<bool> SetTwoStepAsync(string id, bool enabled, DateTime updatedAt, CancellationToken cancellationToken)
+    {
+        lock (gate)
+        {
+            if (!users.TryGetValue(id, out var user))
+            {
+                return Task.FromResult(false);
+            }
+
+            users[id] = new UserDocument
+            {
+                Id = user.Id,
+                CommunityId = user.CommunityId,
+                Email = user.Email,
+                EmailNormalized = user.EmailNormalized,
+                PasswordHash = user.PasswordHash,
+                FullName = user.FullName,
+                Status = user.Status,
+                EmailVerifiedAt = user.EmailVerifiedAt,
+                Consents = user.Consents,
+                Roles = user.Roles,
+                TwoStepEnabled = enabled,
                 SchemaVersion = user.SchemaVersion,
                 CreatedAt = user.CreatedAt,
                 UpdatedAt = updatedAt,

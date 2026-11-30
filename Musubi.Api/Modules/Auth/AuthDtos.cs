@@ -79,6 +79,33 @@ public sealed record LoginRequest(
     [Required, MaxLength(254)] string Email,
     [Required, MaxLength(128)] string Password); // critic-allow: input-credential (HU-02)
 
+/// <summary>
+/// SCRUM-131: la contrasena es correcta, pero la cuenta usa la verificacion en dos pasos y ya se envio el codigo
+/// (202). La sesion se abre con <c>POST /auth/login/two-step</c>.
+/// </summary>
+/// <param name="TwoStepRequired">Siempre <c>true</c> (distingue esta respuesta de la sesion).</param>
+/// <param name="Email">Correo al que llego el codigo.</param>
+/// <param name="ResendAvailableAt">Desde cuando volver a iniciar sesion manda otro codigo (UTC).</param>
+public sealed record TwoStepChallengeResponse(bool TwoStepRequired, string Email, DateTime ResendAvailableAt);
+
+/// <summary>Segundo paso del inicio de sesion (SCRUM-131).</summary>
+/// <param name="Email">Correo institucional.</param>
+/// <param name="Code">Codigo de 6 digitos.</param>
+public sealed record TwoStepLoginRequest(
+    [Required, MaxLength(254)] string Email,
+    [Required, RegularExpression("^[0-9]{6}$", ErrorMessage = "El código tiene 6 dígitos.")] string Code);
+
+/// <summary>Si la cuenta usa la verificacion en dos pasos (SCRUM-131).</summary>
+/// <param name="Enabled">Si se pide el codigo al iniciar sesion.</param>
+public sealed record TwoStepStatus(bool Enabled);
+
+/// <summary>Encender o apagar la verificacion en dos pasos (SCRUM-131): se confirma con la contrasena actual.</summary>
+/// <param name="Enabled">El estado nuevo.</param>
+/// <param name="Password">Contrasena actual en claro (solo entrada).</param> <!-- critic-allow: input-credential (HU-02) -->
+public sealed record ChangeTwoStepRequest(
+    [Required] bool? Enabled,
+    [Required, MaxLength(128)] string Password); // critic-allow: input-credential (HU-02)
+
 /// <summary>Renovar la sesion con el refresh token (02-03, L-16g).</summary>
 /// <param name="RefreshToken">Token opaco vigente.</param>
 public sealed record RefreshRequest([Required, MaxLength(200)] string RefreshToken);

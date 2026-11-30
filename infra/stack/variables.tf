@@ -83,3 +83,9 @@ variable "redis_port" {
     error_message = "redis_port debe ser un puerto no privilegiado (1024 a 65535)."
   }
 }
+
+variable "waf_rate_limit_per_5min" {
+  description = "Peticiones por IP en 5 minutos antes de que AWS WAF responda 429 (SCRUM-131). Alto: el campus sale por pocas IPs."
+  type        = number
+  default     = 15000
+}

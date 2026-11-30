@@ -1,3 +1,6 @@
+using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Musubi.Api.Modules.Auth;
 using Musubi.Api.Modules.Auth.Data;
@@ -32,6 +35,7 @@ public sealed class PasswordRecoveryTests
             new VerificationCodeService(new InMemoryVerificationCodeRepository(), emails, time),
             passwords,
             new RecordingRevocations(revokedUsers),
+            new LoginThrottle(new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())), NullLogger<LoginThrottle>.Instance),
             time);
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

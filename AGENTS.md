@@ -66,7 +66,7 @@ La tabla canónica de claves y su estado por fase vive en `specs/phase-01-founda
 
 ## 5. Convenciones técnicas
 
-> Fase 01 implementada (15-Oct-2026), en "Borrador con evidencia". Fuente viva de rutas: `docs/endpoints.md` (132 filas, incluido el hub `WS /hubs/chat`; la verifica `scripts/check_endpoints.ps1`).
+> Fase 01 implementada (15-Oct-2026), en "Borrador con evidencia". Fuente viva de rutas: `docs/endpoints.md` (135 filas, incluido el hub `WS /hubs/chat`; la verifica `scripts/check_endpoints.ps1`).
 
 - Rutas `api/v{version:apiVersion}/<recurso>` con `[ApiVersion("1.0")]`; módulos en `Musubi.Api/Modules/<Modulo>/` (ver su README).
 - Health: `/health` (liveness) y `/health/ready` (readiness con la BD). OpenAPI (`/openapi/v1.json`) y Scalar (`/scalar`) solo en Development.
@@ -114,6 +114,9 @@ La tabla canónica de claves y su estado por fase vive en `specs/phase-01-founda
 - Auth explícita por controller (critic B3 + `SecurityTest/Auth/ExplicitAuthTests.cs`). Referencia: OWASP API Security Top 10 – 2023 (checks del agente `security-reviewer`).
 - Access token revocable (02-10): `jti` y "revocado desde" por persona en Redis, consultados en `OnTokenValidated`; si Redis no responde se acepta hasta que venza (RNF-15). Compresión Brotli/Gzip, nunca en `/auth` (BREACH).
 - Rate limit (SCRUM-125): tope global de 300 peticiones por minuto por persona con sesión y 600 por IP sin sesión (`GlobalRateLimit`, `/health` no cuenta), más los topes por ruta de `/auth`, fotos, chat, reportes e IA. Todos responden 429 con `Retry-After` y `rate_limit.exceeded`. Una fábrica de pruebas que hace muchas peticiones sube `RateLimiting:Global:*`.
+- Inicio de sesión (SCRUM-131, ASVS V2.2.1 y V2.8): `LoginThrottle` bloquea un correo 15 minutos tras 5 contraseñas equivocadas (exista o no la cuenta; Redis con el SHA-256 del correo; recuperar la contraseña lo quita) y la verificación en dos pasos es opcional por cuenta (`users.twoStepEnabled`): la contraseña correcta responde 202 y manda un código `loginTwoStep` al correo, y `POST /auth/login/two-step` abre la sesión. Encenderla o apagarla (`PUT /account/two-step`) pide la contraseña.
+- AWS WAF en CloudFront (SCRUM-131, `infra/stack/waf.tf`): tope por IP (alto: el campus sale por pocas IPs), reputación de IPs, reglas comunes (OWASP; `SizeRestrictions_BODY` solo cuenta por las fotos) y entradas maliciosas conocidas.
+- Matriz de controles (OWASP ASVS L2, API Top 10 y MASVS) con su evidencia: `docs/seguridad/matriz-controles.md`.
 - SAST: Semgrep (`--config=auto` + 5 reglas propias). Dependencias: NuGetAudit (incluidas las transitivas) + Dependabot con `cooldown` de 7 días.
 - Contenedor: multi-stage con usuario no root; ECR con escaneo al subir y tags inmutables (02-05); Trivy escanea la imagen en el job `docker-build`.
 - IaC (SCRUM-125): Trivy `config` revisa `infra/` en el job `terraform` y falla con hallazgos HIGH o CRITICAL. Una excepción va junto al recurso con `#trivy:ignore:<ID>` y su motivo, como los `nosemgrep`.
@@ -184,7 +187,7 @@ La fuente canónica es `specs/phase-00-constitution/00-04-lessons-learned/spec.m
 | `MutationTest` | `MutationTest/` | Stryker.NET con xUnit v2 (no está en `Musubi.slnx`; workflow `mutation.yml`) |
 | `TestShared` | `TestShared/` | Baterías de contrato enlazadas en UnitTest y DatabaseTest (no es un proyecto) |
 | `db/` | `db/` | Scripts `mongosh` numerados e idempotentes (el script de la base que se entrega) |
-| `docs/` | `docs/` | `endpoints.md` (132 filas), `trazabilidad.md` (64 HU), `modulos.md` (14 módulos), `versionado.md`, `bitacora/` (lineamientos) |
+| `docs/` | `docs/` | `endpoints.md` (135 filas), `trazabilidad.md` (64 HU), `modulos.md` (14 módulos), `versionado.md`, `bitacora/` (lineamientos) |
 | `scripts/` | `scripts/` | critic, endpoints, secciones compartidas |
 | `deploy/` | `deploy/` | Compose de MongoDB local |
 | `.claude/` | `.claude/` | `agents/` (3), `skills/` (10), `hooks/` |
