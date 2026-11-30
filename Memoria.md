@@ -14,7 +14,7 @@
 
 - Workflow `backup-db` (diario 09:00 UTC y a mano): Terraform de `infra/backups` (bucket `musubi-backups-<cuenta>`, estado `backups/terraform.tfstate`), `mongodump` de Atlas, **prueba de restauración** en un `mongo:8.0.34` temporal (falla si `_meta.version` < `ExpectedVersion` o hay menos de 10 colecciones) y `aws s3 cp` con SSE.
 - **Por qué raíz aparte y no `bootstrap`:** `bootstrap` se aplica a mano y pide el correo de alertas (no versionado); y en `stack` lo borraría `infra-down`.
-- **Errores a evitar:** `_meta` en mongosh se lee con `db.getCollection("_meta")`. `mongodump` no acepta `--db` junto con una `--uri` que ya trae la base. La primera corrida a mano falló con `open /out/musubi.archive.gz: permission denied` (oculto por `--quiet`): el contenedor de `mongo` corre `mongodump` con un usuario que no escribe en `$RUNNER_TEMP`; va con `--user "$(id -u):$(id -g)"`.
+- **Errores a evitar:** `_meta` en mongosh se lee con `db.getCollection("_meta")`. `mongodump` no acepta `--db` junto con una `--uri` que ya trae la base. La primera corrida a mano falló con `open /out/musubi.archive.gz: permission denied` (oculto por `--quiet`): el contenedor de `mongo` corre `mongodump` con un usuario que no escribe en `$RUNNER_TEMP`; va con `--user "$(id -u):$(id -g)"`. La tercera falló en la restauración: el `mongod` temporal no arrancó en `ubuntu-24.04` (kernel >= 6.19, la misma lección del job `database`); `backup-db` corre en `ubuntu-22.04` e imprime `docker logs` si el contenedor se cae.
 
 ## Hallazgos de SonarCloud (30-Nov-2026, SCRUM-131)
 
