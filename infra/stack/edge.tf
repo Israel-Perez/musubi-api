@@ -88,12 +88,12 @@ resource "aws_cloudfront_distribution" "main" { # nosemgrep: terraform.aws.secur
 
   origin {
     origin_id   = "api"
-    domain_name = var.origin_domain == "" ? aws_lb.api.dns_name : var.origin_domain
+    domain_name = var.origin_domain
 
     custom_origin_config {
       http_port              = 80
       https_port             = 443
-      origin_protocol_policy = var.origin_domain == "" ? "http-only" : "https-only" # SCRUM-131: TLS hasta el ALB; ademas, X-Origin-Verify.
+      origin_protocol_policy = "https-only" # SCRUM-131: TLS hasta el ALB; ademas, X-Origin-Verify.
       origin_ssl_protocols   = ["TLSv1.2"]
     }
 

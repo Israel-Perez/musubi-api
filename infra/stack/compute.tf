@@ -25,7 +25,7 @@ resource "aws_lb" "api" { # nosemgrep: terraform.aws.security.aws-elb-access-log
   name                       = "musubi-api"
   load_balancer_type         = "application"
   internal                   = false
-  security_groups            = concat([aws_security_group.alb.id], aws_security_group.alb_https[*].id)
+  security_groups            = [aws_security_group.alb.id, aws_security_group.alb_https.id]
   subnets                    = aws_subnet.public[*].id
   drop_invalid_header_fields = true
   idle_timeout               = 60
@@ -50,47 +50,9 @@ resource "aws_lb_target_group" "api" {
   }
 }
 
-# Trivy AWS-0054: con origin_domain, CloudFront ya llega por HTTPS (listener https). El de HTTP sigue solo para
-# que ningun punto de CloudFront con la configuracion anterior pierda el origen mientras se propaga; se quita en
-# el siguiente despliegue (SCRUM-131). Solo acepta a CloudFront con la cabecera secreta.
-#trivy:ignore:AWS-0054
-resource "aws_lb_listener" "http" {
-  load_balancer_arn = aws_lb.api.arn
-  port              = 80
-  protocol          = "HTTP" # nosemgrep: terraform.aws.security.insecure-load-balancer-tls-version.insecure-load-balancer-tls-version -- sin dominio no hay certificado; solo entra CloudFront con la cabecera secreta
-
-  default_action {
-    type = "fixed-response"
-
-    fixed_response {
-      content_type = "text/plain"
-      message_body = "Forbidden"
-      status_code  = "403"
-    }
-  }
-}
-
-resource "aws_lb_listener_rule" "from_cloudfront" {
-  listener_arn = aws_lb_listener.http.arn
-  priority     = 1
-
-  action {
-    type             = "forward"
-    target_group_arn = aws_lb_target_group.api.arn
-  }
-
-  condition {
-    http_header {
-      http_header_name = "X-Origin-Verify"
-      values           = [random_password.origin_secret.result]
-    }
-  }
-}
-
 # SCRUM-131: TLS de punta a punta. CloudFront llega a origin_domain (CNAME al ALB en Cloudflare) por HTTPS con
-# TLS 1.2 o 1.3 y valida el certificado de ACM; el ALB sigue exigiendo la cabecera secreta.
+# TLS 1.2 o 1.3 y valida el certificado de ACM; el ALB sigue exigiendo la cabecera secreta. Sin listener HTTP.
 data "aws_acm_certificate" "origin" {
-  count       = var.origin_domain == "" ? 0 : 1
   domain      = var.origin_domain
   statuses    = ["ISSUED"]
   key_types   = ["EC_prime256v1"]
@@ -98,12 +60,11 @@ data "aws_acm_certificate" "origin" {
 }
 
 resource "aws_lb_listener" "https" {
-  count             = var.origin_domain == "" ? 0 : 1
   load_balancer_arn = aws_lb.api.arn
   port              = 443
   protocol          = "HTTPS"
   ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
-  certificate_arn   = data.aws_acm_certificate.origin[0].arn
+  certificate_arn   = data.aws_acm_certificate.origin.arn
 
   default_action {
     type = "fixed-response"
@@ -117,8 +78,7 @@ resource "aws_lb_listener" "https" {
 }
 
 resource "aws_lb_listener_rule" "from_cloudfront_https" {
-  count        = var.origin_domain == "" ? 0 : 1
-  listener_arn = aws_lb_listener.https[0].arn
+  listener_arn = aws_lb_listener.https.arn
   priority     = 1
 
   action {
