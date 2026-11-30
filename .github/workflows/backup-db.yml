@@ -60,14 +60,18 @@ jobs:
           password=$(printf '%s' "$conn" | sed -E 's#^[^:]+://[^:]+:([^@]+)@.*#\1#')
           echo "::add-mask::$password"
           echo "::add-mask::$conn"
-          base="${conn%%\?*}"
+          # La base va en la ruta de la URI: se quita la que traiga la cadena de Atlas (si trae) y se pone la de la API.
+          scheme="${conn%%://*}"
+          rest="${conn#*://}"
+          hosts="${rest%%[/?]*}"
           query=""
-          case "$conn" in *\?*) query="?${conn#*\?}" ;; esac
-          uri="${base%/}/$DATABASE_NAME$query"
+          case "$rest" in *\?*) query="?${rest#*\?}" ;; esac
+          uri="$scheme://$hosts/$DATABASE_NAME$query"
           echo "::add-mask::$uri"
           mkdir -p "$RUNNER_TEMP/respaldo"
+          # Sin --quiet: si falla, el motivo queda en el log (la URI y la contrasena van enmascaradas).
           docker run --rm -v "$RUNNER_TEMP/respaldo:/out" "$MONGO_IMAGE" \
-            mongodump --uri "$uri" --archive=/out/musubi.archive.gz --gzip --quiet
+            mongodump --uri "$uri" --archive=/out/musubi.archive.gz --gzip
           ls -l "$RUNNER_TEMP/respaldo"
 
       - name: Prueba de restauracion
