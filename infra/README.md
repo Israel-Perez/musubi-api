@@ -90,6 +90,7 @@ Costo del piloto: ~0.50 USD/mes con 500 fotos (solo Rekognition). Precios de us-
 |---|---|---|
 | `musubiapp.com.mx` y `www` | Sitio público con avisos legales (`musubi-landing`); `www` redirige a la raíz | Cloudflare Workers (dominios personalizados) |
 | `api.musubiapp.com.mx` | La API (`API_BASE_URL` de la app). Es fija aunque se recree la infraestructura | CNAME en Cloudflare → salida `cloudfront_domain`, **DNS only** (nube gris) |
+| `origin.musubiapp.com.mx` | El balanceador, solo para CloudFront (SCRUM-131: HTTPS de punta a punta; sin la cabecera secreta responde 403) | CNAME en Cloudflare → salida `alb_dns_name`, **DNS only** (nube gris); certificado ACM propio (`origin_domain`) |
 | `contacto@musubiapp.com.mx` | Contacto del aviso de privacidad y de Google Play | Cloudflare Email Routing → reenvío a un buzón del equipo |
 | `<token>._domainkey` (3), MX y TXT de `mail`, TXT `_dmarc` | Correo de SES con DKIM, SPF y DMARC | DNS de Cloudflare |
 
@@ -101,7 +102,9 @@ aws acm describe-certificate --region us-east-1 --certificate-arn <arn> --query 
 # Ese CNAME va en Cloudflare (DNS only). Espera a que el estado sea ISSUED antes de correr infra-up.
 ```
 
-**Si se recrea la distribución** (`infra-down` + `infra-up`), actualiza el CNAME de `api` en Cloudflare con la nueva salida `cloudfront_domain`. La app no cambia.
+**Certificado del origen (SCRUM-131).** Igual que el de la API, pero para `origin.musubiapp.com.mx` (`--domain-name origin.musubiapp.com.mx`). Su CNAME de validación queda en Cloudflare para la renovación.
+
+**Si se recrea la distribución** (`infra-down` + `infra-up`), actualiza el CNAME de `api` en Cloudflare con la nueva salida `cloudfront_domain`, y el de `origin` con la nueva `alb_dns_name` en cuanto termine: el balanceador nuevo tiene otro nombre y, hasta cambiarlo, CloudFront no llega al origen. La app no cambia.
 
 ## Correo (SES)
 
