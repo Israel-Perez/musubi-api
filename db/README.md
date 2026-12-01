@@ -65,7 +65,7 @@ Get-ChildItem db/*.js | Sort-Object Name | ForEach-Object {
 
 ## Respaldos (RNF-16)
 
-Atlas M0 no incluye respaldos. El workflow **`backup-db`** (diario a las 03:00 del campus, o a mano desde Actions):
+Atlas M0 no incluye respaldos. El workflow **`backup-db`** (diario a las 03:17 del campus, o a mano desde Actions):
 
 1. crea o verifica el bucket `musubi-backups-<cuenta>` con Terraform (`infra/backups`): privado, cifrado, solo HTTPS, versionado; cada respaldo vence a los 30 días;
 2. hace `mongodump` de la base de producción (cadena de Parameter Store, enmascarada en el log);

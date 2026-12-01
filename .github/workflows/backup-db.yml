@@ -5,7 +5,9 @@ name: backup-db
 # cifrada en S3 (infra/backups: 30 dias, solo HTTPS, sin acceso publico). Restaurar: db/README.md, "Respaldos".
 on:
   schedule:
-    - cron: "0 9 * * *" # 03:00 en el campus (UTC-6)
+    # 03:17 en el campus (UTC-6). No en el minuto :00: GitHub retrasa o descarta los cron de la hora exacta con carga
+    # alta (el del 01-Dic-2026 a las 09:00 UTC no corrio).
+    - cron: "17 9 * * *"
   workflow_dispatch:
 
 permissions:

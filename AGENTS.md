@@ -155,7 +155,7 @@ La tabla canónica de claves y su estado por fase vive en `specs/phase-01-founda
 - Para desplegar: subir `<Version>` y agregar su fila en `docs/versionado.md`, fusionar y correr `infra-up`. Si el tag `api-vX.Y.Z` ya existe en otro commit, falla.
 - No guardes secretos en Terraform: viven en Parameter Store y entran como variables de entorno.
 - Dominio: `api.musubiapp.com.mx` en CloudFront con certificado ACM (TLS 1.2).
-- Respaldos (RNF-16, SCRUM-131): workflow `backup-db` diario. Hace `mongodump`, prueba la restauración en un MongoDB temporal y guarda la copia cifrada 30 días en `musubi-backups-<cuenta>` (`infra/backups`, estado aparte: `infra-down` no lo borra). Cómo restaurar: `db/README.md`.
+- Respaldos (RNF-16, SCRUM-131): workflow `backup-db` diario (09:17 UTC; nunca un cron en el minuto :00). Hace `mongodump`, prueba la restauración en un MongoDB temporal y guarda la copia cifrada 30 días en `musubi-backups-<cuenta>` (`infra/backups`, estado aparte: `infra-down` no lo borra). Cómo restaurar: `db/README.md`.
 
 ## 10. Reglas basadas en lecciones aprendidas
 
