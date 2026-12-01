@@ -1,5 +1,10 @@
 # Memoria del proyecto — musubi-api
 
+## Cron del respaldo (01-Dic-2026, SCRUM-132)
+
+- El `backup-db` programado a las 09:00 UTC no corrió el 01-Dic (GitHub retrasa o descarta los cron del minuto :00 con carga alta). Pasa a `17 9 * * *` y se corrió a mano ese día.
+- **Error a evitar:** un cron de GitHub Actions nunca en el minuto :00; y después de agregar uno, comprobar al día siguiente que haya una corrida con `event: schedule`.
+
 ## README al día (01-Dic-2026, SCRUM-132)
 
 - README actualizado con lo que hay hoy: seguridad (dos pasos, bloqueo, re-autenticación, WAF, TLS de punta a punta, pinning), observabilidad (X-Ray), respaldos, SonarCloud y los conteos de pruebas al 01-Dic-2026. Los conteos de la app contra la API salen de correr cada archivo con `run_integration_tests.ps1 -Tests <archivo> -SkipCoverage`.
