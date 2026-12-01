@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 
 namespace Musubi.Api.Modules.Orders;
 
@@ -194,7 +195,11 @@ public sealed record PayoutAccountStatus(bool Available, PayoutAccountResponse? 
 /// <summary>"Guardar cuenta" (maqueta <c>Cuenta-pagos</c>).</summary>
 /// <param name="HolderName">Titular: debe coincidir con mi nombre verificado.</param>
 /// <param name="Clabe">La CLABE (18 digitos; se aceptan espacios y guiones).</param>
-public sealed record SavePayoutAccountRequest(string? HolderName, string? Clabe);
+/// <param name="Password">Contrasena actual en claro (solo entrada, SCRUM-132): una sesion robada no cambia la CLABE.</param> <!-- critic-allow: input-credential (HU-55) -->
+public sealed record SavePayoutAccountRequest(
+    string? HolderName,
+    string? Clabe,
+    [Required, MaxLength(128)] string? Password); // critic-allow: input-credential (HU-55)
 
 /// <summary>Los pedidos de una conversacion, del mas nuevo al mas viejo.</summary>
 /// <param name="Items">Los pedidos.</param>

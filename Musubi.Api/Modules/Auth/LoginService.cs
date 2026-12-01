@@ -18,7 +18,8 @@ internal sealed record LoginOutcome(SessionResponse? Session, TwoStepChallengeRe
 /// Iniciar y cerrar sesion (HU-02): login con correo y contrasena, renovacion con el refresh token
 /// (sesion siempre viva salvo logout, L-16g) y logout que revoca la sesion del dispositivo (L-10).
 /// SCRUM-131: bloqueo tras 5 contrasenas equivocadas (<see cref="LoginThrottle"/>) y, si la persona lo encendio,
-/// un codigo de 6 digitos al correo antes de abrir la sesion.
+/// un codigo de 6 digitos al correo antes de abrir la sesion. SCRUM-132: una cuenta de administracion siempre lo pide
+/// (<see cref="TwoStepPolicy"/>).
 /// </summary>
 internal sealed class LoginService(
     IUserRepository users,
@@ -29,6 +30,7 @@ internal sealed class LoginService(
     IAccessTokenRevocations revocations,
     LoginThrottle throttle,
     VerificationCodeService codes,
+    TwoStepPolicy twoStep,
     TimeProvider time)
 {
     /// <summary>Inicia sesion. El error no revela si el correo existe (OWASP API2).</summary>
@@ -84,7 +86,7 @@ internal sealed class LoginService(
             await users.UpdatePasswordHashAsync(user.Id, passwords.Hash(request.Password), Now(), cancellationToken).ConfigureAwait(false);
         }
 
-        if (user.TwoStepEnabled)
+        if (twoStep.Applies(user))
         {
             // Un codigo por minuto como maximo: volver a escribir la contrasena dentro de la espera no manda otro.
             var now = Now();
@@ -121,7 +123,7 @@ internal sealed class LoginService(
 
         // El codigo solo existe si alguien acaba de dar la contrasena correcta: sin el, nada que adivinar.
         var user = await users.FindByEmailAsync(normalized.Address, cancellationToken).ConfigureAwait(false);
-        if (user is null || !user.TwoStepEnabled || user.Status != UserStatuses.Active)
+        if (user is null || !twoStep.Applies(user) || user.Status != UserStatuses.Active)
         {
             return AuthErrors.InvalidCode;
         }

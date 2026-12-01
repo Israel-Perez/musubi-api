@@ -70,6 +70,18 @@ Jira (SCRUM-72): Como **comprador**, quiero **pagar un pedido por transferencia 
 - La llave de cifrado no se rota: con otra llave, las cuentas guardadas ya no se leen y hay que registrarlas de nuevo (`infra/README.md`).
 - Un pedido aceptado en efectivo antes de HU-55 no tiene código: se completa con los dos botones de HU-24 (`orders.code_locked`).
 
+## Ampliación SCRUM-132: la contraseña para cambiar la CLABE (01-Dic-2026)
+
+- **Requisito:** guardar la cuenta para recibir pagos (`PUT /payouts/account`) pide la contraseña actual (OWASP ASVS V3.7.1). Con una sesión robada nadie puede poner su CLABE y quedarse con las transferencias.
+- **Diseño:**
+  - `SavePayoutAccountRequest.password` (`[Required]`); sin ella, 400 `validation.failed`.
+  - `PayoutService` la revisa con `IPasswordConfirmation` (contrato de M-01, `Modules/Auth/StepUp.cs`) **antes** que lo demás: con otra contraseña es 400 `auth.wrong_password` y no se dice si la CLABE, el titular o la llave sirven.
+  - La ruta lleva el rate limit `auth`: no sirve para adivinar la contraseña.
+  - "Quitar cuenta" (`DELETE`) no la pide: solo deja el efectivo y no desvía dinero.
+- **Tests:** `UnitTest/Orders/PayoutTests.cs` (`Save_WithoutTheCurrentPassword_ChangesNothing_AndSaysNothingAboutTheClabe`, `PasswordConfirmation_ForAnAccountThatNoLongerExists_IsFalse`), `IntegrationTest/Orders/PaymentFlowTests.cs` (`ChangingTheClabe_AsksForThePassword_SoAStolenSessionCannotRedirectPayments`), `SecurityTest/Auth/PayoutStepUpTests.cs` (`AStolenSession_CannotChangeTheClabe_WithoutThePassword`, `WithoutTheEncryptionKey_NoClabeIsStored_EvenWithThePassword`, `ManyWrongPasswords_HitTheAuthRateLimit`).
+- **Contrato:** fila `PUT /api/v1/payouts/account` de `docs/endpoints.md`. La app pide la contraseña en una hoja al tocar "Guardar cuenta" (musubi-app HU-55).
+- **Versión:** API `0.5.0-alpha.55`; la app `1.0.0+17` ya no puede guardar una CLABE hasta la `1.0.0+18`.
+
 ## Aprobación y Control de Cambios
 - **Estado:** 🚧 Borrador con evidencia
 - **Revisores:** Pendiente de designar (1 integrante distinto del autor)

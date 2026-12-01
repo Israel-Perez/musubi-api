@@ -73,6 +73,12 @@ internal static class AuthErrors
     public static readonly ApiError LoginLocked = new(
         "auth.login_locked", StatusCodes.Status429TooManyRequests, "Por seguridad bloqueamos el inicio de sesión de este correo durante 15 minutos por demasiados intentos. Si olvidaste tu contraseña, recupérala.");
 
+    /// <summary>
+    /// SCRUM-132: una cuenta de administracion no puede apagar la verificacion en dos pasos (modera las cuentas del campus).
+    /// </summary>
+    public static readonly ApiError TwoStepRequired = new(
+        "auth.two_step_required", StatusCodes.Status409Conflict, "Las cuentas de administración siempre usan la verificación en dos pasos.");
+
     /// <summary>Reenvio antes del tiempo de espera (HU-03).</summary>
     public static readonly ApiError ResendTooSoon = new(
         "auth.resend_too_soon", StatusCodes.Status429TooManyRequests, "Espera un momento antes de pedir otro código.");

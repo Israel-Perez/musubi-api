@@ -71,7 +71,7 @@ public sealed class PaymentsContractTests(ContractApiFactory factory) : IClassFi
         using (diego)
         using (ana)
         {
-            var saved = await diego.PutAsJsonAsync(new Uri("/api/v1/payouts/account", UriKind.Relative), new { holderName = "Diego Hernández", clabe = Clabe }, Ct);
+            var saved = await diego.PutAsJsonAsync(new Uri("/api/v1/payouts/account", UriKind.Relative), new { holderName = "Diego Hernández", clabe = Clabe, password = "musubi2026" }, Ct);
             var account = await BodyAsync(await diego.GetAsync(new Uri("/api/v1/payouts/account", UriKind.Relative), Ct));
             var banks = await BodyAsync(await diego.GetAsync(new Uri("/api/v1/payouts/banks", UriKind.Relative), Ct));
 

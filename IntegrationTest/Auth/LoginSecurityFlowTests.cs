@@ -107,4 +107,33 @@ public sealed class LoginSecurityFlowTests(AuthApiFactory factory) : IClassFixtu
         await AuthFlow.AssertCodeAsync(
             await flow.PostAsync("/api/v1/auth/login/two-step", new { email, code = "12ab" }), HttpStatusCode.BadRequest, "validation.failed");
     }
+
+    [Fact]
+    public async Task AnAdmin_AlwaysNeedsTheCode_AndCannotTurnItOff()
+    {
+        // SCRUM-132: el correo de Admin:Emails recibe el rol y, desde ahi, siempre el codigo.
+        var email = AuthFlow.NewEmail();
+        using var configured = factory.WithWebHostBuilder(b => b.UseSetting("Admin:Emails:0", email));
+        using var anonymous = configured.CreateClient();
+        await anonymous.PostAsJsonAsync(
+            new Uri("/api/v1/auth/register", UriKind.Relative),
+            new { email, fullName = "Equipo Musubi", password = AuthFlow.Password, acceptTerms = true, acceptPrivacy = true },
+            Ct);
+        await anonymous.PostAsJsonAsync(new Uri("/api/v1/auth/verification/confirm", UriKind.Relative), new { email, code = factory.Emails.LastCodeFor(email) }, Ct);
+
+        var login = await anonymous.PostAsJsonAsync(new Uri("/api/v1/auth/login", UriKind.Relative), new { email, password = AuthFlow.Password }, Ct);
+        var session = await anonymous.PostAsJsonAsync(
+            new Uri("/api/v1/auth/login/two-step", UriKind.Relative), new { email, code = factory.Emails.LastCodeFor(email) }, Ct);
+        var body = await AuthFlow.JsonAsync(session);
+        using var admin = configured.CreateClient();
+        admin.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", body.GetProperty("accessToken").GetString());
+        var status = await AuthFlow.JsonAsync(await admin.GetAsync(new Uri("/api/v1/account/two-step", UriKind.Relative), Ct));
+        var off = await SetTwoStepAsync(admin, enabled: false);
+
+        Assert.Equal(HttpStatusCode.Accepted, login.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, session.StatusCode);
+        Assert.Contains("admin", body.GetProperty("user").GetProperty("roles").EnumerateArray().Select(r => r.GetString()));
+        Assert.True(status.GetProperty("enabled").GetBoolean());
+        await AuthFlow.AssertCodeAsync(off, HttpStatusCode.Conflict, "auth.two_step_required");
+    }
 }

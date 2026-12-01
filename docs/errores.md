@@ -59,13 +59,14 @@ Cada error es `application/problem+json` (RFC 9457):
 | `auth.email_not_institutional` | 422 | Usa el correo que te dio tu universidad, por ejemplo tu.nombre@uttt.edu.mx. | HU-01 (maqueta `Registro-error`) |
 | `auth.email_already_registered` | 409 | Ese correo ya tiene una cuenta. Inicia sesión. | HU-01 |
 | `auth.weak_password` | 400 | La contraseña debe tener al menos 8 caracteres, una letra y un número. | HU-01 / HU-56 (política de la maqueta) |
-| `auth.wrong_password` | 400 | La contraseña no es correcta. | HU-46 (y HU-04 al cambiarla). Es 400 y no 401: la app trata un 401 como sesión vencida |
+| `auth.wrong_password` | 400 | La contraseña no es correcta. | HU-46 (y HU-04 al cambiarla, SCRUM-131 en la verificación en dos pasos y SCRUM-132 al guardar la CLABE). Es 400 y no 401: la app trata un 401 como sesión vencida |
 | `auth.consent_required` | 400 | Acepta los Términos y condiciones y el Aviso de privacidad para continuar. | HU-01 / HU-47 |
 | `auth.invalid_code` | 400 | El código no es válido o ya venció. Pide uno nuevo. | HU-03 / HU-56 / SCRUM-131 (segundo paso del inicio de sesión) |
 | `auth.code_attempts_exceeded` | 429 | Demasiados intentos con este código. Pide uno nuevo. | HU-03 / HU-56 |
 | `account.pending_processes` | 409 | Todavía no puedes eliminar tu cuenta: tienes {lo que está en curso}. Primero termina o cancela lo que está en curso y vuelve a intentarlo. | SCRUM-130 (HU-46). El mensaje dice qué hay: "1 compra en curso", "2 ventas en curso", "1 apartado activo" |
 | `auth.resend_too_soon` | 429 | Espera un momento antes de pedir otro código. | HU-03 |
 | `auth.login_locked` | 429 | Por seguridad bloqueamos el inicio de sesión de este correo durante 15 minutos por demasiados intentos. Si olvidaste tu contraseña, recupérala. | SCRUM-131 (HU-02): 5 contraseñas equivocadas para el mismo correo, exista o no la cuenta (no revela cuáles existen). Dura 15 minutos desde el último intento o hasta recuperar la contraseña (HU-56); mientras dura, ni la contraseña correcta entra |
+| `auth.two_step_required` | 409 | Las cuentas de administración siempre usan la verificación en dos pasos. | SCRUM-132 (HU-02): un administrador intenta apagarla en `PUT /account/two-step`. Para él siempre está encendida |
 
 ## M-02 · Perfil (`Modules/Profiles/ProfilesErrors.cs`)
 

@@ -4,6 +4,7 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.DependencyInjection;
 using Musubi.Api.Platform.Auth;
 using Musubi.Api.Platform.Errors;
@@ -38,16 +39,21 @@ public sealed class PayoutsController : ControllerBase
     public async Task<IActionResult> Mine(CancellationToken cancellationToken) =>
         Ok(await payouts.MineAsync(userId, cancellationToken).ConfigureAwait(false));
 
-    /// <summary>"Guardar cuenta": titular igual al nombre verificado y CLABE valida; reemplaza la anterior.</summary>
-    /// <param name="body">Titular y CLABE.</param>
+    /// <summary>
+    /// "Guardar cuenta": titular igual al nombre verificado y CLABE valida; reemplaza la anterior. Pide la contrasena
+    /// actual (SCRUM-132) y lleva el rate limit de auth: no sirve para adivinarla.
+    /// </summary>
+    /// <param name="body">Titular, CLABE y contrasena.</param>
     /// <param name="cancellationToken">Cancelacion.</param>
     /// <returns>La cuenta enmascarada.</returns>
     [HttpPut("account")]
+    [EnableRateLimiting(AuthPlatformServiceCollectionExtensions.AuthRateLimit)]
     [RequestSizeLimit(OrdersController.MaxBodyBytes)]
     [ProducesResponseType<PayoutAccountResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> Save(SavePayoutAccountRequest body, CancellationToken cancellationToken) =>
         this.Respond(await payouts.SaveAsync(userId, body, cancellationToken).ConfigureAwait(false), StatusCodes.Status200OK);

@@ -1,5 +1,12 @@
 # Memoria del proyecto — musubi-api
 
+## Nivel fintech (01-Dic-2026, SCRUM-132, API `0.5.0-alpha.55`)
+
+- `PUT /payouts/account` pide la contraseña actual (`IPasswordConfirmation` de M-01, en `Modules/Auth/StepUp.cs`), revisada antes que la llave y las validaciones, con el rate limit `auth`. `DELETE` no la pide: no desvía dinero.
+- `TwoStepPolicy`: la verificación en dos pasos es obligatoria para administradores (rol en la base o `Admin:Emails`); `GET /account/two-step` la da encendida y apagarla es 409 `auth.two_step_required`.
+- Sección "Nivel fintech" en `docs/seguridad/matriz-controles.md` (ASVS L2 y MASVS L2 con su evidencia; certificaciones de la organización fuera de alcance).
+- **Errores a evitar:** la palabra "todo" en un comentario ("todo el campus", "antes de todo") rompe el build (S1135). En los DTO record, `[Required]` va en el parámetro, sin `property:`. Las pruebas que inician sesión como administrador usan `AuthFlow.SessionAsync` (hace el segundo paso).
+
 ## HU-02 ampliada con SCRUM-131 (30-Nov-2026)
 
 - La auditoría v2 repetida encontró que `login/two-step` y GET/PUT `account/two-step` citaban HU-02 en `docs/endpoints.md` sin que la spec las describiera. Se agregó la sección "Ampliación SCRUM-131" (requisitos 8 a 10) a `spec.md`, `task.md` (T2) y `plan.md`, y las pruebas en `docs/trazabilidad.md`.

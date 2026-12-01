@@ -73,7 +73,10 @@ La auditoría v2 pregunta si la seguridad está al nivel de una fintech. Se agre
     - no hay ruta con id: solo la cuenta propia;
     - con una cuenta borrada, la sesión termina.
 
+11. **Administradores (SCRUM-132, 01-Dic-2026):** una cuenta con el rol `admin` o con el correo en `Admin:Emails` siempre recibe el reto (202), aunque no la haya encendido; `GET /account/two-step` la muestra encendida y apagarla responde 409 `auth.two_step_required`. Modera las cuentas y publicaciones del campus: una contraseña filtrada no debe bastar.
+
 ### Diseño
+- `Modules/Auth/StepUp.cs` (`TwoStepPolicy`, SCRUM-132): decide si el login pide el código (encendida u obligatoria).
 - `Modules/Auth/LoginThrottle.cs` (`MaxFailures` = 5, `LockTime` = 15 min).
 - `LoginService.LoginAsync` devuelve `LoginOutcome(Session, Challenge)` y `ConfirmTwoStepAsync`; `TwoStepSettingsService`.
 - `SessionController`: 202 para el reto y `login/two-step`. `AccountController`: GET y PUT `two-step`.
@@ -93,6 +96,7 @@ La auditoría v2 pregunta si la seguridad está al nivel de una fintech. Se agre
   - dos pasos: la contraseña solo manda el código y el código abre la sesión; no reenvía antes de un minuto; una contraseña equivocada no manda nada; 5 códigos equivocados lo queman; sin inicio pendiente es código inválido;
   - ajustes: piden la contraseña y encienden y apagan; una cuenta borrada termina la sesión.
 - `IntegrationTest/Auth/LoginSecurityFlowTests.cs` (4): bloqueo y desbloqueo al recuperar la contraseña, correo inexistente, encender → entrar con el código → apagar, y confirmar sin inicio pendiente.
+- SCRUM-132: `LoginSecurityTests` (`AnAdmin_AlwaysGetsTheCode_EvenWithoutTurningItOn`, `AnEmailInAdminEmails_AlsoGetsTheCode_BeforeHavingTheRole`, `AnAdmin_SeesItOn_AndCannotTurnItOff`) y `LoginSecurityFlowTests.AnAdmin_AlwaysNeedsTheCode_AndCannotTurnItOff`; las pruebas de administración inician sesión con el código (`AuthFlow.SessionAsync`).
 - `SecurityTest/Auth/TwoStepAuthTests.cs` (3): sin sesión es 401; solo la cuenta del token y sin ruta con id; sin contraseña o sin estado es error de validación.
 - `SecurityTest/Auth/AuthRoutesSecurityTests.cs`:
   - `Login_FiveWrongPasswordsFromManyIps_LockTheEmail_AndLookTheSameForAnUnknownEmail`: el bloqueo es por correo, no por IP;
@@ -106,7 +110,7 @@ La auditoría v2 pregunta si la seguridad está al nivel de una fintech. Se agre
 
 ### Límites
 - El código va al correo institucional, no a una app de autenticación (TOTP): no hay otro canal confiable para todo el campus sin costo.
-- La verificación en dos pasos es opcional; volverla obligatoria es decisión de producto.
+- La verificación en dos pasos es opcional para estudiantes (obligatoria solo para administradores desde SCRUM-132); volverla obligatoria para todos es decisión de producto.
 - El bloqueo vive en Redis: si Redis no responde, el login sigue con el rate limit `auth` por IP (degradación, RNF-15).
 
 ## Aprobación y Control de Cambios

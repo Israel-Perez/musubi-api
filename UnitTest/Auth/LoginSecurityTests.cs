@@ -13,6 +13,7 @@ namespace UnitTest.Auth;
 /// SCRUM-131 (OWASP ASVS V2.2.1 y V2.8): el bloqueo tras 5 contrasenas equivocadas y la verificacion en dos pasos
 /// por correo. El bloqueo cuenta igual exista o no la cuenta, deja fuera incluso la contrasena correcta y lo quita
 /// recuperar la contrasena; con dos pasos, la contrasena correcta solo manda el codigo y el codigo abre la sesion.
+/// SCRUM-132: una cuenta de administracion siempre la usa y no la puede apagar.
 /// </summary>
 public sealed class LoginSecurityTests
 {
@@ -24,6 +25,7 @@ public sealed class LoginSecurityTests
     private readonly InMemoryRefreshTokenRepository tokens = new();
     private readonly RecordingEmailSender emails = new();
     private readonly PasswordHashing passwords = new();
+    private readonly AdminOptions admins = new();
     private readonly LoginThrottle throttle = new(
         new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())), NullLogger<LoginThrottle>.Instance);
 
@@ -40,16 +42,17 @@ public sealed class LoginSecurityTests
         var refresh = new RefreshTokenService(tokens, jwt, time);
         var codes = new VerificationCodeService(new InMemoryVerificationCodeRepository(), emails, time);
         var sessions = new SessionIssuer(
-            new InMemoryCommunityRepository(), users, new AccessTokenIssuer(jwt, time), refresh, Options.Create(new AdminOptions()), time);
+            new InMemoryCommunityRepository(), users, new AccessTokenIssuer(jwt, time), refresh, Options.Create(admins), time);
         var revocations = new NoRevocations();
-        login = new LoginService(users, tokens, passwords, refresh, sessions, revocations, throttle, codes, time);
-        settings = new TwoStepSettingsService(users, passwords, time);
+        var policy = new TwoStepPolicy(Options.Create(admins));
+        login = new LoginService(users, tokens, passwords, refresh, sessions, revocations, throttle, codes, policy, time);
+        settings = new TwoStepSettingsService(users, passwords, policy, time);
         recovery = new PasswordRecoveryService(users, tokens, codes, passwords, revocations, throttle, time);
     }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private async Task<UserDocument> UserAsync(bool twoStep = false)
+    private async Task<UserDocument> UserAsync(bool twoStep = false, bool admin = false)
     {
         var email = $"ana.{Guid.NewGuid():N}@uttt.edu.mx";
         var user = new UserDocument
@@ -62,7 +65,7 @@ public sealed class LoginSecurityTests
             FullName = "Ana Sofía Prueba",
             Status = UserStatuses.Active,
             EmailVerifiedAt = Start.UtcDateTime,
-            Roles = [UserRoles.Student],
+            Roles = admin ? [UserRoles.Student, UserRoles.Admin] : [UserRoles.Student],
             TwoStepEnabled = twoStep,
             CreatedAt = Start.UtcDateTime,
             UpdatedAt = Start.UtcDateTime,
@@ -244,6 +247,49 @@ public sealed class LoginSecurityTests
     {
         Assert.Equal("auth.session_expired", (await settings.GetAsync(AuthIds.New(), Ct)).Error?.Code);
         Assert.Equal("auth.session_expired", (await settings.ChangeAsync(AuthIds.New(), new ChangeTwoStepRequest(true, Password), Ct)).Error?.Code);
+    }
+
+    [Fact]
+    public async Task AnAdmin_AlwaysGetsTheCode_EvenWithoutTurningItOn()
+    {
+        var admin = await UserAsync(admin: true);
+
+        var first = await LoginAsync(admin.Email);
+
+        Assert.Null(first.Value?.Session);
+        Assert.NotNull(first.Value?.Challenge);
+        var session = await login.ConfirmTwoStepAsync(new TwoStepLoginRequest(admin.Email, emails.LastCodeFor(admin.Email)), "pruebas", Ct);
+        Assert.Contains(UserRoles.Admin, session.Value!.User.Roles);
+    }
+
+    [Fact]
+    public async Task AnEmailInAdminEmails_AlsoGetsTheCode_BeforeHavingTheRole()
+    {
+        var future = await UserAsync();
+        admins.Emails = [future.Email.ToUpperInvariant()];
+
+        var first = await LoginAsync(future.Email);
+
+        Assert.NotNull(first.Value?.Challenge);
+        Assert.Null(first.Value?.Session);
+        var session = await login.ConfirmTwoStepAsync(new TwoStepLoginRequest(future.Email, emails.LastCodeFor(future.Email)), "pruebas", Ct);
+        Assert.Contains(UserRoles.Admin, session.Value!.User.Roles);
+    }
+
+    [Fact]
+    public async Task AnAdmin_SeesItOn_AndCannotTurnItOff()
+    {
+        var admin = await UserAsync(admin: true);
+
+        Assert.True((await settings.GetAsync(admin.Id, Ct)).Value?.Enabled);
+        // Primero la contrasena: con otra no se dice nada mas.
+        Assert.Equal("auth.wrong_password", (await settings.ChangeAsync(admin.Id, new ChangeTwoStepRequest(false, "otra2026clave"), Ct)).Error?.Code);
+        var off = await settings.ChangeAsync(admin.Id, new ChangeTwoStepRequest(false, Password), Ct);
+        Assert.Equal("auth.two_step_required", off.Error?.Code);
+        Assert.Equal(409, AuthErrors.TwoStepRequired.Status);
+        Assert.NotNull((await LoginAsync(admin.Email)).Value?.Challenge);
+        // Encenderla no cambia nada y no falla.
+        Assert.True((await settings.ChangeAsync(admin.Id, new ChangeTwoStepRequest(true, Password), Ct)).Value?.Enabled);
     }
 
     private sealed class NoRevocations : IAccessTokenRevocations

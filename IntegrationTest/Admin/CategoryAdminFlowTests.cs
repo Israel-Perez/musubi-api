@@ -35,7 +35,8 @@ public sealed class CategoryAdminFlowTests(AuthApiFactory factory) : IClassFixtu
     private async Task<Member> SignInAsync(string email)
     {
         CatchUpClock();
-        var login = await AuthFlow.JsonAsync(await flow.LoginAsync(email).ConfigureAwait(false)).ConfigureAwait(false);
+        // Un administrador siempre pasa por el codigo del correo (SCRUM-132).
+        var login = await AuthFlow.JsonAsync(await flow.SessionAsync(email).ConfigureAwait(false)).ConfigureAwait(false);
         var client = factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login.GetProperty("accessToken").GetString());
         return new Member(client, login.GetProperty("user").GetProperty("id").GetString()!);

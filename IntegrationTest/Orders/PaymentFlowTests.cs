@@ -126,8 +126,8 @@ public sealed class PaymentFlowTests(AuthApiFactory factory) : IClassFixture<Aut
             HttpStatusCode.Conflict,
             "orders.payment_unavailable");
 
-        var mismatch = await diego.Client.PutAsJsonAsync(new Uri("/api/v1/payouts/account", UriKind.Relative), new { holderName = "Diego Hernández", clabe = Clabe }, Ct);
-        var saved = await diego.Client.PutAsJsonAsync(new Uri("/api/v1/payouts/account", UriKind.Relative), new { holderName = "ana sofia prueba", clabe = "012 180 0154 8821 4829" }, Ct);
+        var mismatch = await diego.Client.PutAsJsonAsync(new Uri("/api/v1/payouts/account", UriKind.Relative), new { holderName = "Diego Hernández", clabe = Clabe, password = AuthFlow.Password }, Ct);
+        var saved = await diego.Client.PutAsJsonAsync(new Uri("/api/v1/payouts/account", UriKind.Relative), new { holderName = "ana sofia prueba", clabe = "012 180 0154 8821 4829", password = AuthFlow.Password }, Ct);
         await AuthFlow.AssertCodeAsync(mismatch, HttpStatusCode.UnprocessableEntity, "payouts.holder_mismatch");
         Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
         var mine = await GetAsync(diego, "/api/v1/payouts/account");
@@ -192,7 +192,7 @@ public sealed class PaymentFlowTests(AuthApiFactory factory) : IClassFixture<Aut
         var diego = await MemberAsync();
 
         var banks = await GetAsync(diego, "/api/v1/payouts/banks");
-        var saved = await diego.Client.PutAsJsonAsync(new Uri("/api/v1/payouts/account", UriKind.Relative), new { holderName = "Ana Sofía Prueba", clabe = Clabe }, Ct);
+        var saved = await diego.Client.PutAsJsonAsync(new Uri("/api/v1/payouts/account", UriKind.Relative), new { holderName = "Ana Sofía Prueba", clabe = Clabe, password = AuthFlow.Password }, Ct);
         var before = await GetAsync(diego, "/api/v1/payouts/account");
         var removed = await diego.Client.DeleteAsync(new Uri("/api/v1/payouts/account", UriKind.Relative), Ct);
         var again = await diego.Client.DeleteAsync(new Uri("/api/v1/payouts/account", UriKind.Relative), Ct);
@@ -205,5 +205,23 @@ public sealed class PaymentFlowTests(AuthApiFactory factory) : IClassFixture<Aut
         // Idempotente: quitarla otra vez no es error.
         Assert.Equal(HttpStatusCode.NoContent, again.StatusCode);
         Assert.Equal(JsonValueKind.Null, after.GetProperty("account").ValueKind);
+    }
+
+    [Fact]
+    public async Task ChangingTheClabe_AsksForThePassword_SoAStolenSessionCannotRedirectPayments()
+    {
+        // SCRUM-132 (OWASP ASVS V3.7.1).
+        var diego = await MemberAsync();
+        var first = await diego.Client.PutAsJsonAsync(new Uri("/api/v1/payouts/account", UriKind.Relative), new { holderName = "Ana Sofía Prueba", clabe = Clabe, password = AuthFlow.Password }, Ct);
+        var another = "012 180 0154 8821 4832";
+
+        var withoutPassword = await diego.Client.PutAsJsonAsync(new Uri("/api/v1/payouts/account", UriKind.Relative), new { holderName = "Ana Sofía Prueba", clabe = another }, Ct);
+        var wrongPassword = await diego.Client.PutAsJsonAsync(new Uri("/api/v1/payouts/account", UriKind.Relative), new { holderName = "Ana Sofía Prueba", clabe = another, password = "otra2026clave" }, Ct);
+        var mine = await GetAsync(diego, "/api/v1/payouts/account");
+
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        await AuthFlow.AssertCodeAsync(withoutPassword, HttpStatusCode.BadRequest, "validation.failed");
+        await AuthFlow.AssertCodeAsync(wrongPassword, HttpStatusCode.BadRequest, "auth.wrong_password");
+        Assert.Equal("4829", mine.GetProperty("account").GetProperty("clabeLast4").GetString());
     }
 }
