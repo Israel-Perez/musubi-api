@@ -36,7 +36,8 @@ public sealed class ModerationFlowTests(AuthApiFactory factory) : IClassFixture<
     private async Task<Member> SignInAsync(string email)
     {
         CatchUpClock();
-        var login = await AuthFlow.JsonAsync(await flow.LoginAsync(email).ConfigureAwait(false)).ConfigureAwait(false);
+        // Un administrador siempre pasa por el codigo del correo (SCRUM-132).
+        var login = await AuthFlow.JsonAsync(await flow.SessionAsync(email).ConfigureAwait(false)).ConfigureAwait(false);
         var client = factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login.GetProperty("accessToken").GetString());
         return new Member(client, login.GetProperty("user").GetProperty("id").GetString()!, email);
@@ -318,11 +319,15 @@ public sealed class ModerationFlowTests(AuthApiFactory factory) : IClassFixture<
         var verified = await AuthFlow.JsonAsync(await client.PostAsJsonAsync(
             new Uri("/api/v1/auth/verification/confirm", UriKind.Relative), new { email, code = factory.Emails.LastCodeFor(email) }, Ct));
         var login = await client.PostAsJsonAsync(new Uri("/api/v1/auth/login", UriKind.Relative), new { email, password = AuthFlow.Password }, Ct);
-        var session = await AuthFlow.JsonAsync(login);
+        // SCRUM-132: como administrador, la contrasena solo manda el codigo; el codigo abre la sesion.
+        var secondStep = await client.PostAsJsonAsync(
+            new Uri("/api/v1/auth/login/two-step", UriKind.Relative), new { email, code = factory.Emails.LastCodeFor(email) }, Ct);
+        var session = await AuthFlow.JsonAsync(secondStep);
         var student = await AuthFlow.JsonAsync(await flow.LoginAsync((await flow.RegisterActiveAsync())));
 
         Assert.Equal(["student", "admin"], verified.GetProperty("user").GetProperty("roles").EnumerateArray().Select(r => r.GetString()));
-        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        Assert.Equal(HttpStatusCode.Accepted, login.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, secondStep.StatusCode);
         Assert.Equal(["student", "admin"], session.GetProperty("user").GetProperty("roles").EnumerateArray().Select(r => r.GetString()));
         Assert.Equal(["student"], student.GetProperty("user").GetProperty("roles").EnumerateArray().Select(r => r.GetString()));
         Assert.Contains(UserRoles.Admin, (await configured.Services.GetRequiredService<IUserRepository>().FindByEmailAsync(email, Ct))!.Roles);

@@ -10,5 +10,10 @@
 - **Verificar:** `UnitTest/Auth/LoginSecurityTests.cs`, `IntegrationTest/Auth/LoginSecurityFlowTests.cs`, `SecurityTest/Auth/TwoStepAuthTests.cs`, los dos casos de `SecurityTest/Auth/AuthRoutesSecurityTests.cs` y la batería de `TestShared/`.
 - **Estado:** ✅ Hecho (30-Nov-2026; API `0.5.0-alpha.53`).
 
+## T3 — Obligatoria para administradores (SCRUM-132)
+- **Crear:** `TwoStepPolicy` (`Modules/Auth/StepUp.cs`) en `LoginService` y `TwoStepSettingsService`; `auth.two_step_required`; `AuthFlow.SessionAsync` para las pruebas de administración.
+- **Verificar:** `LoginSecurityTests`, `LoginSecurityFlowTests` y las pruebas de `IntegrationTest/Admin/`.
+- **Estado:** ✅ Hecho (01-Dic-2026; API `0.5.0-alpha.55`).
+
 ## Pendientes
 - `NOTE (HU-40)`: suspender una cuenta (el login ya responde `auth.account_suspended` y el refresh corta la sesión).

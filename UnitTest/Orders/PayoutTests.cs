@@ -9,11 +9,16 @@ namespace UnitTest.Orders;
 /// <summary>
 /// HU-55 (maqueta <c>Cuenta-pagos</c>): la CLABE se valida con su dígito verificador y su banco de SPEI, el titular debe
 /// ser la persona verificada, se guarda cifrada (AES-GCM, ligada a su dueña) y solo se muestra enmascarada. Sin llave
-/// de cifrado no se guardan cuentas (RNF-15).
+/// de cifrado no se guardan cuentas (RNF-15). SCRUM-132: guardarla pide la contrasena actual (OWASP ASVS V3.7.1).
 /// </summary>
 public sealed class PayoutTests
 {
     private const string Uttt = InMemoryCommunityRepository.UtttId;
+    private const string Password = "musubi2026";
+
+    // Un solo hash para todas las cuentas: PBKDF2 es lento a proposito.
+    private static readonly PasswordHashing Passwords = new();
+    private static readonly string PasswordHash = Passwords.Hash(Password);
 
     private static readonly DateTimeOffset Now = new(2026, 11, 15, 18, 0, 0, TimeSpan.Zero);
 
@@ -24,7 +29,7 @@ public sealed class PayoutTests
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private PayoutService Service(ClabeProtector? protector = null) =>
-        new(accounts, new MemberDirectory(new InMemoryCommunityRepository(), users), protector ?? PayoutTestKit.Protector(), time);
+        new(accounts, new MemberDirectory(new InMemoryCommunityRepository(), users), new PasswordConfirmation(users, Passwords), protector ?? PayoutTestKit.Protector(), time);
 
     private async Task<string> MemberAsync(string name = "Ana Sofía Ramírez López")
     {
@@ -36,7 +41,7 @@ public sealed class PayoutTests
                 CommunityId = Uttt,
                 Email = $"u.{id}@uttt.edu.mx",
                 EmailNormalized = $"u.{id}@uttt.edu.mx",
-                PasswordHash = "hash-que-no-se-usa-en-estas-pruebas",
+                PasswordHash = PasswordHash,
                 FullName = name,
                 Status = UserStatuses.Active,
                 EmailVerifiedAt = Now.UtcDateTime.AddDays(-30),
@@ -113,7 +118,7 @@ public sealed class PayoutTests
         var ana = await MemberAsync();
         var service = Service();
 
-        var saved = await service.SaveAsync(ana, new SavePayoutAccountRequest("  Ana  Sofía Ramírez ", "012 180 0154 8821 482" + PayoutTestKit.BbvaClabe[^1]), Ct);
+        var saved = await service.SaveAsync(ana, new SavePayoutAccountRequest("  Ana  Sofía Ramírez ", "012 180 0154 8821 482" + PayoutTestKit.BbvaClabe[^1], Password), Ct);
 
         Assert.Equal(new PayoutAccountResponse("Ana Sofía Ramírez", "012", "BBVA México", PayoutTestKit.BbvaClabe[^4..], Now.UtcDateTime), saved.Value);
         var stored = await accounts.FindAsync(ana, Ct);
@@ -132,7 +137,7 @@ public sealed class PayoutTests
     {
         var ana = await MemberAsync();
         // La CLABE valida de la maqueta, salvo los casos que prueban otra.
-        var body = new SavePayoutAccountRequest(holder, clabe == "012180015488214821" || clabe is null ? PayoutTestKit.BbvaClabe : clabe);
+        var body = new SavePayoutAccountRequest(holder, clabe == "012180015488214821" || clabe is null ? PayoutTestKit.BbvaClabe : clabe, Password);
 
         Assert.Equal(code, (await Service().SaveAsync(ana, body, Ct)).Error!.Code);
         Assert.Null(await accounts.FindAsync(ana, Ct));
@@ -144,11 +149,41 @@ public sealed class PayoutTests
         var ana = await MemberAsync();
         var unknownBank = PayoutTestKit.WithCheckDigit("99918001548821482");
 
-        Assert.Equal("payouts.unknown_bank", (await Service().SaveAsync(ana, new SavePayoutAccountRequest("Ana Ramírez", unknownBank), Ct)).Error!.Code);
+        Assert.Equal("payouts.unknown_bank", (await Service().SaveAsync(ana, new SavePayoutAccountRequest("Ana Ramírez", unknownBank, Password), Ct)).Error!.Code);
         var off = Service(PayoutTestKit.Protector(key: ""));
-        Assert.Equal("payouts.unavailable", (await off.SaveAsync(ana, new SavePayoutAccountRequest("Ana Ramírez", PayoutTestKit.BbvaClabe), Ct)).Error!.Code);
+        Assert.Equal("payouts.unavailable", (await off.SaveAsync(ana, new SavePayoutAccountRequest("Ana Ramírez", PayoutTestKit.BbvaClabe, Password), Ct)).Error!.Code);
         Assert.False((await off.MineAsync(ana, Ct)).Available);
-        Assert.Equal("auth.forbidden", (await Service().SaveAsync(AuthIds.New(), new SavePayoutAccountRequest("Ana Ramírez", PayoutTestKit.BbvaClabe), Ct)).Error!.Code);
+        Assert.Equal("auth.forbidden", (await Service().SaveAsync(AuthIds.New(), new SavePayoutAccountRequest("Ana Ramírez", PayoutTestKit.BbvaClabe, Password), Ct)).Error!.Code);
+    }
+
+    [Theory]
+    [InlineData("otra2026clave")]
+    [InlineData("")]
+    [InlineData(null)]
+    public async Task Save_WithoutTheCurrentPassword_ChangesNothing_AndSaysNothingAboutTheClabe(string? password)
+    {
+        var ana = await MemberAsync();
+        var service = Service();
+        await service.SaveAsync(ana, new SavePayoutAccountRequest("Ana Ramírez", PayoutTestKit.BbvaClabe, Password), Ct);
+        var before = await accounts.FindAsync(ana, Ct);
+        var another = PayoutTestKit.WithCheckDigit("72180015488214820");
+
+        var stolen = await service.SaveAsync(ana, new SavePayoutAccountRequest("Ana Ramírez", another, password), Ct);
+        var invalid = await service.SaveAsync(ana, new SavePayoutAccountRequest("Diego", "123", password), Ct);
+
+        Assert.Equal("auth.wrong_password", stolen.Error?.Code);
+        Assert.Equal("auth.wrong_password", invalid.Error?.Code);
+        Assert.Equal(before!.ClabeCiphertext, (await accounts.FindAsync(ana, Ct))!.ClabeCiphertext);
+    }
+
+    [Fact]
+    public async Task PasswordConfirmation_ForAnAccountThatNoLongerExists_IsFalse()
+    {
+        var confirmation = new PasswordConfirmation(users, Passwords);
+
+        Assert.False(await confirmation.MatchesAsync(AuthIds.New(), Password, Ct));
+        Assert.False(await confirmation.MatchesAsync(string.Empty, Password, Ct));
+        Assert.True(await confirmation.MatchesAsync(await MemberAsync(), Password, Ct));
     }
 
     [Fact]
@@ -157,8 +192,8 @@ public sealed class PayoutTests
         var ana = await MemberAsync();
         var diego = await MemberAsync("Diego Hernández");
         var service = Service();
-        await service.SaveAsync(ana, new SavePayoutAccountRequest("Ana Ramírez", PayoutTestKit.BbvaClabe), Ct);
-        await service.SaveAsync(diego, new SavePayoutAccountRequest("Diego Hernández", PayoutTestKit.BbvaClabe), Ct);
+        await service.SaveAsync(ana, new SavePayoutAccountRequest("Ana Ramírez", PayoutTestKit.BbvaClabe, Password), Ct);
+        await service.SaveAsync(diego, new SavePayoutAccountRequest("Diego Hernández", PayoutTestKit.BbvaClabe, Password), Ct);
 
         await service.DeleteAsync(ana, Ct);
         await new PayoutAccountEraser(accounts).EraseAsync(diego, Ct);

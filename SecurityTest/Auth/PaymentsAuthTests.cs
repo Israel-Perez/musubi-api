@@ -12,8 +12,8 @@ namespace SecurityTest.Auth;
 
 /// <summary>
 /// HU-55 (RNF-03, RNF-05, OWASP API1/API3): la cuenta para recibir pagos y los datos de una transferencia exigen sesion
-/// y solo los ven las partes del pedido; en Production sin <c>Payments:EncryptionKey</c> no se guarda ninguna CLABE
-/// (RNF-15: se paga en efectivo).
+/// y solo los ven las partes del pedido. Guardar la CLABE (contrasena y llave de cifrado) se prueba en
+/// <see cref="PayoutStepUpTests"/>.
 /// </summary>
 public sealed class PaymentsAuthTests(ProductionApiFactory production) : IClassFixture<ProductionApiFactory>
 {
@@ -89,21 +89,6 @@ public sealed class PaymentsAuthTests(ProductionApiFactory production) : IClassF
         var response = await client.SendAsync(request, Ct);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task WithoutTheEncryptionKey_NoClabeIsStored_AndTransferIsOff()
-    {
-        var diego = await MemberAsync();
-        using var client = ClientFor(diego);
-
-        var saved = await client.PutAsJsonAsync(new Uri("/api/v1/payouts/account", UriKind.Relative), new { holderName = "Diego Hernández", clabe = "012180015488214829" }, Ct);
-        var status = await JsonAsync(await client.GetAsync(new Uri("/api/v1/payouts/account", UriKind.Relative), Ct));
-
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, saved.StatusCode);
-        Assert.Equal("payouts.unavailable", (await JsonAsync(saved)).GetProperty("code").GetString());
-        Assert.False(status.GetProperty("available").GetBoolean());
-        Assert.Equal(JsonValueKind.Null, status.GetProperty("account").ValueKind);
     }
 
     [Fact]

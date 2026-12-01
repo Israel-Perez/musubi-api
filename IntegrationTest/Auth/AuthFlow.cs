@@ -54,6 +54,18 @@ internal sealed class AuthFlow(AuthApiFactory factory)
     public Task<HttpResponseMessage> LoginAsync(string email, string password = Password) =>
         PostAsync("/api/v1/auth/login", new { email, password });
 
+    /// <summary>
+    /// Inicia sesion hasta tener la sesion: si la API pide el codigo (dos pasos o una cuenta de administracion,
+    /// SCRUM-132), lo toma del correo y hace el segundo paso.
+    /// </summary>
+    public async Task<HttpResponseMessage> SessionAsync(string email, string password = Password)
+    {
+        var response = await LoginAsync(email, password).ConfigureAwait(false);
+        return response.StatusCode == HttpStatusCode.Accepted
+            ? await PostAsync("/api/v1/auth/login/two-step", new { email, code = factory.Emails.LastCodeFor(email) }).ConfigureAwait(false)
+            : response;
+    }
+
     /// <summary>Inicia sesion y devuelve el refresh token.</summary>
     public async Task<string> SignInAsync(string email, string password = Password)
     {

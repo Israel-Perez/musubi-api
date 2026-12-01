@@ -44,6 +44,8 @@ internal static class AuthModuleServiceCollectionExtensions
         services.AddSingleton<VerificationCodeService>();
         services.AddSingleton<RegistrationService>();
         services.AddSingleton<LoginThrottle>();
+        services.AddSingleton<TwoStepPolicy>();
+        services.AddSingleton<IPasswordConfirmation, PasswordConfirmation>();
         services.AddSingleton<LoginService>();
         services.AddSingleton<TwoStepSettingsService>();
         services.AddSingleton<PasswordRecoveryService>();

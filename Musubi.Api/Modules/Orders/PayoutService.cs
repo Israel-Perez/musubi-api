@@ -34,10 +34,12 @@ internal interface IPayoutDirectory
 /// <summary>
 /// "Cuenta para recibir pagos" (HU-55, maqueta <c>Cuenta-pagos</c>, Ajustes): la CLABE se valida (dígito verificador y
 /// banco de SPEI), el titular debe ser la persona verificada, se guarda cifrada y solo se muestra enmascarada.
+/// SCRUM-132 (OWASP ASVS V3.7.1): guardarla pide la contrasena actual; con una sesion robada nadie desvia los pagos.
 /// </summary>
 internal sealed class PayoutService(
     IPayoutAccountRepository accounts,
     IMemberDirectory members,
+    IPasswordConfirmation passwords,
     ClabeProtector protector,
     TimeProvider time) : IPayoutDirectory
 {
@@ -57,15 +59,21 @@ internal sealed class PayoutService(
 
     /// <summary>"Guardar cuenta": valida, cifra y la guarda (reemplaza la anterior).</summary>
     /// <param name="userId">Quien la registra (del token).</param>
-    /// <param name="body">Titular y CLABE.</param>
+    /// <param name="body">Titular, CLABE y contrasena actual.</param>
     /// <param name="cancellationToken">Cancelacion.</param>
-    /// <returns>La cuenta enmascarada o el error.</returns>
+    /// <returns>La cuenta enmascarada o el error (<c>auth.wrong_password</c> con otra contrasena).</returns>
     public async Task<Result<PayoutAccountResponse>> SaveAsync(string userId, SavePayoutAccountRequest body, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(body);
         if (await members.FindMemberAsync(userId, cancellationToken).ConfigureAwait(false) is not { Active: true } member)
         {
             return ApiErrors.Forbidden;
+        }
+
+        // Primero la contrasena: sin la contrasena no se dice si la CLABE o el titular sirven.
+        if (!await passwords.MatchesAsync(userId, body.Password, cancellationToken).ConfigureAwait(false))
+        {
+            return AuthErrors.WrongPassword;
         }
 
         if (!protector.Enabled)
