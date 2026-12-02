@@ -1,5 +1,12 @@
 # Memoria del proyecto — musubi-api
 
+## Eliminar la cuenta con conversaciones daba 500 (01-Dic-2026, infra `0.3.13`)
+
+- En producción, `POST /account/delete` respondía 500 (`AmazonS3Exception`: sin `s3:ListBucket`) para cualquier cuenta con conversaciones: `ChatAccountEraser` lista `chat/{conversación}/` y el permiso solo tenía `media/products/*` y `media/avatars/*` (HU-65 guardó las fotos del chat fuera de `media/`).
+- Los borradores corren en orden (sesiones, publicaciones, perfil, chat…): la cuenta quedó a medias (sin publicaciones ni perfil). Son idempotentes: reintentar después del arreglo termina el borrado.
+- Arreglo: `chat/*` en el statement `ListarImagenes` y `UnitTest/Platform/MediaIamTests.cs`, que compara el permiso con los prefijos del código (falló antes del arreglo).
+- **Error a evitar:** un permiso de AWS no lo prueban las suites en memoria. Si el código usa una ruta o acción nueva de S3, agrega su permiso en `iam.tf` y una prueba que lea `iam.tf`.
+
 ## Cron del respaldo (01-Dic-2026, SCRUM-132)
 
 - El `backup-db` programado a las 09:00 UTC no corrió el 01-Dic (GitHub retrasa o descarta los cron del minuto :00 con carga alta). Pasa a `17 9 * * *` y se corrió a mano ese día.

@@ -73,8 +73,9 @@ data "aws_iam_policy_document" "api" {
     resources = ["${aws_s3_bucket.media.arn}/*"]
   }
 
-  # Listar solo las fotos (productos y perfil): borrar las de una cuenta por prefijo (HU-46). Con este permiso S3
-  # tambien responde 404 (y no 403) a una foto que no existe.
+  # Listar solo las fotos (productos, perfil y chat): borrar las de una cuenta por prefijo (HU-46, HU-65). Con este
+  # permiso S3 tambien responde 404 (y no 403) a una foto que no existe. Un prefijo nuevo de DeletePrefixAsync va aqui
+  # (lo revisa UnitTest/Platform/MediaIamTests.cs): sin chat/, eliminar una cuenta con conversaciones daba 500.
   statement {
     sid       = "ListarImagenes"
     actions   = ["s3:ListBucket"]
@@ -83,7 +84,7 @@ data "aws_iam_policy_document" "api" {
     condition {
       test     = "StringLike"
       variable = "s3:prefix"
-      values   = ["media/products/*", "media/avatars/*"]
+      values   = ["media/products/*", "media/avatars/*", "chat/*"]
     }
   }
 }
