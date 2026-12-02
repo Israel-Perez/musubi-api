@@ -74,7 +74,7 @@ jobs:
             docker pull -q "$IMAGE"
             revision=$(docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$IMAGE")
             # shellcheck disable=SC2086
-            if ! git diff --quiet "$revision" HEAD -- $API_PATHS; then
+            if ! git diff --quiet "$revision" HEAD -- $API_PATHS ':(exclude,glob)**/*.md'; then
               echo "::error::La imagen $VERSION ya existe con otro codigo ($revision). Sube <Version>."
               exit 1
             fi
