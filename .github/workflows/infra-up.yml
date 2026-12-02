@@ -37,11 +37,12 @@ jobs:
           version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Musubi.Api/Musubi.Api.csproj)
           tag="api-v$version"
           infra="infra-v$(tr -d '[:space:]' < infra/VERSION)"
-          # Lo que entra en la imagen: si cambio desde el tag, la API necesita version nueva.
+          # Lo que entra en la imagen y el esquema (db/*.js): si cambio desde el tag, la API necesita version nueva.
+          # Los .md no cuentan: el 01-Dic-2026 un cambio en db/README.md bloqueo un despliegue solo de infraestructura.
           api_paths="Musubi.Api Dockerfile db global.json nuget.config Directory.Build.props"
           if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
             # shellcheck disable=SC2086
-            if ! git diff --quiet "$tag" HEAD -- $api_paths; then
+            if ! git diff --quiet "$tag" HEAD -- $api_paths ':(exclude,glob)**/*.md'; then
               echo "::error::La API cambio desde $tag. Sube <Version> en Musubi.Api.csproj y agrega la fila en docs/versionado.md."
               exit 1
             fi
