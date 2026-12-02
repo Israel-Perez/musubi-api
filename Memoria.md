@@ -5,7 +5,7 @@
 - En producción, `POST /account/delete` respondía 500 (`AmazonS3Exception`: sin `s3:ListBucket`) para cualquier cuenta con conversaciones: `ChatAccountEraser` lista `chat/{conversación}/` y el permiso solo tenía `media/products/*` y `media/avatars/*` (HU-65 guardó las fotos del chat fuera de `media/`).
 - Los borradores corren en orden (sesiones, publicaciones, perfil, chat…): la cuenta quedó a medias (sin publicaciones ni perfil). Son idempotentes: reintentar después del arreglo termina el borrado.
 - Arreglo: `chat/*` en el statement `ListarImagenes` y `UnitTest/Platform/MediaIamTests.cs`, que compara el permiso con los prefijos del código (falló antes del arreglo).
-- El primer `infra-up` de `0.3.13` lo detuvo el guardia de versión: `db/README.md` (la hora del respaldo, #165) contaba como cambio de la API. El guardia ahora ignora los `.md` (`:(exclude,glob)**/*.md`).
+- El primer `infra-up` de `0.3.13` lo detuvo el guardia de versión: `db/README.md` (la hora del respaldo, #165) contaba como cambio de la API. El guardia ahora ignora los `.md` (`:(exclude,glob)**/*.md`) en sus dos comparaciones: la del paso "Version" y la del paso de la imagen (la segunda se corrigió después: buscar todas con `grep "git diff --quiet" .github/workflows`).
 - **Error a evitar:** un permiso de AWS no lo prueban las suites en memoria. Si el código usa una ruta o acción nueva de S3, agrega su permiso en `iam.tf` y una prueba que lea `iam.tf`.
 
 ## Cron del respaldo (01-Dic-2026, SCRUM-132)
